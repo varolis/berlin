@@ -39,29 +39,29 @@ header{
 
     text-align:center;
 
-    padding:4px;
+    padding:0.2vh 0.2vw;
 }
 
 #cityName{
-    font-size:1.4rem;
-    margin-bottom:4px;
+    font-size:clamp(1rem,1.2vw,2rem);
+    margin-bottom:0.1vh;
     color:var(--accent);
 }
 
 #clock{
-    font-size:8rem;
+    font-size:clamp(5rem,12vh,14rem);
     font-weight:700;
-    line-height:1;
+    line-height:0.9;
 }
 
 #gregorianDate{
-    margin-top:2px;
-    font-size:1.3rem;
+    margin-top:0.1vh;
+    font-size:clamp(1rem,2vh,2rem);
 }
 
 #hijriDate{
-    margin-top:2px;
-    font-size:1.1rem;
+    margin-top:0.1vh;
+    font-size:clamp(0.9rem,1.8vh,1.6rem);
     color:#cbd5e1;
 }
 
@@ -73,7 +73,7 @@ main{
 
     justify-content:space-evenly;
 
-    padding:4px;
+    padding:0.2vh 0.2vw;
 
     min-height:0;
 }
@@ -82,12 +82,9 @@ main{
     display:grid;
 
     grid-template-columns:
-        repeat(
-            6,
-            1fr
-        );
+        repeat(6, 1fr);
 
-    gap:6px;
+    gap:0.25vw;
 
     width:100%;
 }
@@ -97,7 +94,12 @@ main{
 
     border-radius:10px;
 
-    padding:6px 4px;
+    min-height:16vh;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
 
     text-align:center;
 
@@ -107,23 +109,28 @@ main{
 .prayerCard.active{
     background:var(--accent);
     color:black;
-    transform:scale(1.03);
 }
 
 .prayerName{
-    font-size:2.2rem;
+    font-size:clamp(2rem,3vw,4rem);
+
     font-weight:600;
 
-    margin-bottom:4px;
-
     line-height:1;
+
+    white-space:nowrap;
+
+    margin-bottom:0.5vh;
 }
 
 .prayerTime{
-    font-size:4rem;
+    font-size:clamp(4rem,6vw,8rem);
+
     font-weight:bold;
 
     line-height:1;
+
+    white-space:nowrap;
 }
 
 #nextPrayerBox{
@@ -131,18 +138,25 @@ main{
 
     border-radius:15px;
 
-    padding:12px;
+    min-height:20vh;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
 
     text-align:center;
 }
 
 #nextPrayerBox h2{
-    font-size:2rem;
-    margin-bottom:8px;
+    font-size:clamp(1.5rem,3vh,3rem);
+
+    margin-bottom:0.5vh;
 }
 
 #nextPrayerName{
-    font-size:4rem;
+    font-size:clamp(3rem,6vh,6rem);
+
     font-weight:bold;
 
     color:var(--accent);
@@ -151,9 +165,10 @@ main{
 }
 
 #countdown{
-    margin-top:8px;
+    margin-top:0.5vh;
 
-    font-size:5rem;
+    font-size:clamp(4rem,9vh,9rem);
+
     font-weight:700;
 
     line-height:1;
@@ -169,6 +184,7 @@ main{
     height:60px;
 
     border:none;
+
     border-radius:50%;
 
     background:var(--accent);
@@ -186,7 +202,7 @@ main{
 }
 
 #settingsButton:hover{
-    transform:scale(1.1);
+    transform:scale(1.08);
 }
 
 #settingsModal{
@@ -298,10 +314,11 @@ main{
 
     #prayerTimes{
         grid-template-columns:
-            repeat(
-                3,
-                1fr
-            );
+            repeat(3,1fr);
+    }
+
+    .prayerCard{
+        min-height:14vh;
     }
 }
 
@@ -311,35 +328,32 @@ main{
         overflow:auto;
     }
 
-    #clock{
-        font-size:5rem;
-    }
-
-    #cityName{
-        font-size:1.1rem;
-    }
-
     #prayerTimes{
         grid-template-columns:
-            repeat(
-                2,
-                1fr
-            );
+            repeat(2,1fr);
+    }
+
+    #clock{
+        font-size:clamp(3rem,8vh,6rem);
+    }
+
+    .prayerCard{
+        min-height:12vh;
     }
 
     .prayerName{
-        font-size:1.5rem;
+        font-size:clamp(1.2rem,2.5vh,2rem);
     }
 
     .prayerTime{
-        font-size:2.5rem;
+        font-size:clamp(2.2rem,4vh,4rem);
     }
 
     #nextPrayerName{
-        font-size:2.5rem;
+        font-size:clamp(2rem,4vh,4rem);
     }
 
     #countdown{
-        font-size:3rem;
+        font-size:clamp(2.5rem,6vh,5rem);
     }
 }
