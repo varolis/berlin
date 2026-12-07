@@ -1,47 +1,345 @@
+:root{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --card2:#334155;
+    --text:#f8fafc;
+    --accent:#22c55e;
+    --danger:#ef4444;
+}
 
-html, body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background-color: black;
-  color: white;
-  font-family: sans-serif;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
 }
-.time {
-  font-size: 14vw;
-  margin-bottom: 3vh;
+
+html{
+    height:100%;
 }
-.remain {
-  font-size: 6vw;
-  color: yellow;
-  margin-top: 3vh;
-  margin-bottom: 3vh;
+
+body{
+    background:var(--bg);
+    color:var(--text);
+
+    font-family:
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
+    height:100vh;
+
+    display:flex;
+    flex-direction:column;
+
+    overflow:hidden;
 }
-.date {
-  font-size: 5vw;
-  margin-top: 3vh;
+
+header{
+    flex:0 0 auto;
+
+    text-align:center;
+
+    padding:4px;
 }
-.prayer-times {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 1vw;
-  max-width: 95vw;
-  width: 100%;
+
+#cityName{
+    font-size:1.4rem;
+    margin-bottom:4px;
+    color:var(--accent);
 }
-.prayer {
-  border: 1px solid white;
-  padding: 2vw;
-  flex-grow: 1;
-  font-size: 4vw;
-  box-sizing: border-box;
+
+#clock{
+    font-size:8rem;
+    font-weight:700;
+    line-height:1;
 }
-.active {
-  background-color: green;
-  color: white;
+
+#gregorianDate{
+    margin-top:2px;
+    font-size:1.3rem;
+}
+
+#hijriDate{
+    margin-top:2px;
+    font-size:1.1rem;
+    color:#cbd5e1;
+}
+
+main{
+    flex:1;
+
+    display:flex;
+    flex-direction:column;
+
+    justify-content:space-evenly;
+
+    padding:4px;
+
+    min-height:0;
+}
+
+#prayerTimes{
+    display:grid;
+
+    grid-template-columns:
+        repeat(
+            6,
+            1fr
+        );
+
+    gap:6px;
+
+    width:100%;
+}
+
+.prayerCard{
+    background:var(--card);
+
+    border-radius:10px;
+
+    padding:6px 4px;
+
+    text-align:center;
+
+    transition:all .3s ease;
+}
+
+.prayerCard.active{
+    background:var(--accent);
+    color:black;
+    transform:scale(1.03);
+}
+
+.prayerName{
+    font-size:2.2rem;
+    font-weight:600;
+
+    margin-bottom:4px;
+
+    line-height:1;
+}
+
+.prayerTime{
+    font-size:4rem;
+    font-weight:bold;
+
+    line-height:1;
+}
+
+#nextPrayerBox{
+    background:var(--card);
+
+    border-radius:15px;
+
+    padding:12px;
+
+    text-align:center;
+}
+
+#nextPrayerBox h2{
+    font-size:2rem;
+    margin-bottom:8px;
+}
+
+#nextPrayerName{
+    font-size:4rem;
+    font-weight:bold;
+
+    color:var(--accent);
+
+    line-height:1;
+}
+
+#countdown{
+    margin-top:8px;
+
+    font-size:5rem;
+    font-weight:700;
+
+    line-height:1;
+}
+
+#settingsButton{
+    position:fixed;
+
+    right:20px;
+    bottom:20px;
+
+    width:60px;
+    height:60px;
+
+    border:none;
+    border-radius:50%;
+
+    background:var(--accent);
+
+    color:black;
+
+    font-size:1.8rem;
+
+    cursor:pointer;
+
+    box-shadow:
+        0 0 20px rgba(0,0,0,.4);
+
+    z-index:999;
+}
+
+#settingsButton:hover{
+    transform:scale(1.1);
+}
+
+#settingsModal{
+    position:fixed;
+
+    inset:0;
+
+    background:
+        rgba(0,0,0,.75);
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    z-index:1000;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.modal{
+    width:min(700px,95vw);
+
+    max-height:85vh;
+
+    overflow:auto;
+
+    padding:20px;
+
+    border-radius:20px;
+
+    background:var(--card);
+}
+
+.modal h2{
+    text-align:center;
+
+    margin-bottom:15px;
+}
+
+#citySearch{
+    width:100%;
+
+    padding:12px;
+
+    border:none;
+
+    border-radius:12px;
+
+    font-size:1rem;
+
+    margin-bottom:10px;
+}
+
+#searchResults{
+    display:flex;
+    flex-direction:column;
+
+    gap:6px;
+
+    max-height:400px;
+
+    overflow-y:auto;
+}
+
+.cityItem{
+    padding:10px;
+
+    border-radius:10px;
+
+    background:var(--card2);
+
+    cursor:pointer;
+
+    transition:0.2s;
+}
+
+.cityItem:hover{
+    background:var(--accent);
+    color:black;
+}
+
+.modalButtons{
+    margin-top:15px;
+    text-align:right;
+}
+
+.modalButtons button{
+    padding:10px 15px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--danger);
+
+    color:white;
+
+    cursor:pointer;
+}
+
+.modalButtons button:hover{
+    opacity:.9;
+}
+
+@media (max-width:1200px){
+
+    #prayerTimes{
+        grid-template-columns:
+            repeat(
+                3,
+                1fr
+            );
+    }
+}
+
+@media (max-width:600px){
+
+    body{
+        overflow:auto;
+    }
+
+    #clock{
+        font-size:5rem;
+    }
+
+    #cityName{
+        font-size:1.1rem;
+    }
+
+    #prayerTimes{
+        grid-template-columns:
+            repeat(
+                2,
+                1fr
+            );
+    }
+
+    .prayerName{
+        font-size:1.5rem;
+    }
+
+    .prayerTime{
+        font-size:2.5rem;
+    }
+
+    #nextPrayerName{
+        font-size:2.5rem;
+    }
+
+    #countdown{
+        font-size:3rem;
+    }
 }
