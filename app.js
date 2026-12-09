@@ -563,10 +563,42 @@ function scheduleBackgroundRefresh() {
     setInterval(reloadCurrentCity, REFRESH_CHECK_INTERVAL);
 }
 
+/* Bildschirm wach halten (nur über https oder localhost verfügbar) */
+let wakeLock = null;
+
+async function requestWakeLock() {
+    if (!("wakeLock" in navigator) || wakeLock) return;
+
+    try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+        });
+    } catch (error) {
+        console.warn("Bildschirm-Sperre nicht möglich:", error);
+    }
+}
+
+/* Smartphone: beim Zurückkehren in die App sofort aktualisieren */
+function setupVisibility() {
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") return;
+
+        requestWakeLock();
+        updateNextPrayer();
+        reloadCurrentCity();
+    });
+
+    // manche Browser erlauben die Sperre erst nach einer Berührung
+    document.addEventListener("pointerdown", requestWakeLock);
+}
+
 async function main() {
     setupSearch();
     setupModal();
+    setupVisibility();
     updateClock();
+    requestWakeLock();
 
     try {
         await loadCities();
