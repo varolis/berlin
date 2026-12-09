@@ -618,4 +618,16 @@ async function main() {
     scheduleBackgroundRefresh();
 }
 
-window.addEventListener("load", main);
+/* PWA: Service Worker für den Offline-Betrieb (nur über https oder localhost) */
+function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+
+    navigator.serviceWorker.register("sw.js").catch(error => {
+        console.warn("Service Worker konnte nicht registriert werden:", error);
+    });
+}
+
+window.addEventListener("load", () => {
+    registerServiceWorker();
+    main();
+});
