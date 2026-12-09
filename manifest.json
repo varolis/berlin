@@ -1,6 +1,6 @@
 {
-  "name": "Diyanet Gebetszeiten",
-  "short_name": "Gebetszeiten",
+  "name": "Varolis PrayTime",
+  "short_name": "PrayTime",
   "lang": "tr",
   "start_url": "ezansaati.html",
   "scope": ".",
