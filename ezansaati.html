@@ -38,7 +38,7 @@
 <header>
 
     <div id="cityName">
-        Stadt wird geladen...
+        Şehir yükleniyor...
     </div>
 
     <div id="clock">
@@ -86,7 +86,7 @@
 
 <button
     id="settingsButton"
-    aria-label="Einstellungen"
+    aria-label="Ayarlar"
 >
     ⚙️
 </button>
@@ -100,31 +100,115 @@
 
         <button
             id="closeModal"
-            aria-label="Schließen"
+            aria-label="Kapat"
         >
             ✕
         </button>
 
         <h2>
-            Şehir Seç
+            Ayarlar
         </h2>
 
-        <input
-            type="text"
-            id="citySearch"
-            placeholder="Şehir ara..."
-            autocomplete="off"
+        <!-- BÖLÜM 1: EZAN AYARI -->
+
+        <section
+            id="audioSettings"
+            class="settingsSection"
         >
 
-        <div id="searchResults">
+            <h3>Ezan Ayarı</h3>
 
-        </div>
+            <p class="audioHelp">
+                İstediğiniz vakitler için sesi açın.
+                📁 ile her vakit için kendi ses dosyanızı
+                seçebilirsiniz, aksi halde ezan.mp3 çalınır.
+            </p>
+
+            <div id="audioRows"></div>
+
+            <label class="volumeRow">
+                Ses düzeyi
+                <input
+                    type="range"
+                    id="audioVolume"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                >
+            </label>
+
+            <input
+                type="file"
+                id="audioFile"
+                accept="audio/*"
+                hidden
+            >
+
+        </section>
+
+        <!-- BÖLÜM 2: SMARTSWITCH AYARI -->
+
+        <section
+            id="switchSettings"
+            class="settingsSection"
+        >
+
+            <h3>Smartswitch Ayarı</h3>
+
+            <p class="audioHelp">
+                Vakit girdiğinde arka planda çağrılacak bir internet
+                adresi yazın (ör. Shelly, Tasmota, Home Assistant,
+                IFTTT). Adres bu cihazda kaydedilir. Boş bırakılırsa
+                istek gönderilmez.
+            </p>
+
+            <div id="switchRows"></div>
+
+            <p
+                id="switchWarning"
+                class="switchWarning hidden"
+            >
+                ⚠ Bu sayfa https ile açıldığı için tarayıcı http://
+                ile başlayan adresleri engelleyebilir. https://
+                adresi kullanın.
+            </p>
+
+        </section>
+
+        <!-- BÖLÜM 3: ŞEHİR SEÇ -->
+
+        <section
+            id="citySettings"
+            class="settingsSection"
+        >
+
+            <h3>Şehir Seç</h3>
+
+            <input
+                type="text"
+                id="citySearch"
+                placeholder="Şehir ara..."
+                autocomplete="off"
+            >
+
+            <div id="searchResults">
+
+            </div>
+
+        </section>
 
     </div>
 
 </div>
 
-<!-- GEBETSALARM (Klick schließt) -->
+<button
+    id="stopAudioButton"
+    class="hidden"
+>
+    ■ Ezanı durdur
+</button>
+
+<!-- VAKİT UYARISI (dokununca kapanır) -->
 
 <div
     id="prayerAlert"

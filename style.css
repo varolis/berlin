@@ -287,15 +287,14 @@ main{
     z-index:900;
 }
 
-/* GEBETSALARM */
+/* GEBETSALARM: Hintergrund blinkt dunkel / hell (ca. 1 Wechsel pro Sekunde) */
 
 #prayerAlert{
     position:fixed;
 
     inset:0;
 
-    background:
-        rgba(0,0,0,0.88);
+    background:#050a1c;
 
     display:flex;
 
@@ -308,6 +307,8 @@ main{
     cursor:pointer;
 
     z-index:5000;
+
+    animation:alertBackground 1.6s step-end infinite;
 }
 
 #alertTitle{
@@ -318,6 +319,8 @@ main{
     font-weight:700;
 
     margin-bottom:2vh;
+
+    animation:alertText 1.6s step-end infinite;
 }
 
 #alertPrayerName{
@@ -328,6 +331,8 @@ main{
     font-weight:700;
 
     line-height:1;
+
+    animation:alertAccent 1.6s step-end infinite;
 }
 
 #alertPrayerTime{
@@ -338,6 +343,241 @@ main{
     font-weight:700;
 
     line-height:1;
+
+    animation:alertText 1.6s step-end infinite;
+}
+
+/* dunkle Phase → helle Phase, Textfarben wechseln mit (Kontrast bleibt) */
+
+@keyframes alertBackground{
+    0%  { background:#050a1c; }
+    50% { background:#f8fafc; }
+}
+
+@keyframes alertText{
+    0%  { color:#ffffff; }
+    50% { color:#0b1535; }
+}
+
+@keyframes alertAccent{
+    0%  { color:#22c55e; }
+    50% { color:#15803d; }
+}
+
+/* EZAN-TON */
+
+.settingsSection{
+    background:var(--card2);
+
+    border-radius:12px;
+
+    padding:12px;
+
+    margin-bottom:12px;
+}
+
+.settingsSection:last-child{
+    margin-bottom:0;
+}
+
+.settingsSection h3{
+    font-size:1.1rem;
+
+    margin-bottom:8px;
+}
+
+.audioHelp{
+    font-size:0.9rem;
+
+    line-height:1.35;
+
+    color:#d4d4d4;
+
+    margin-bottom:8px;
+}
+
+.audioRow{
+    display:grid;
+
+    grid-template-columns:
+        auto
+        1fr
+        auto
+        auto
+        auto;
+
+    gap:8px;
+
+    align-items:center;
+
+    padding:6px 0;
+
+    border-top:1px solid rgba(255,255,255,0.08);
+}
+
+.audioCheck{
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+
+    min-width:6.5rem;
+
+    font-weight:600;
+
+    cursor:pointer;
+}
+
+.audioCheck input{
+    width:22px;
+    height:22px;
+
+    accent-color:var(--accent);
+}
+
+.audioFileName{
+    font-size:0.85rem;
+
+    color:#d4d4d4;
+
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.audioRow button{
+    min-width:40px;
+    min-height:40px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--card);
+
+    color:var(--text);
+
+    font-size:1.1rem;
+
+    cursor:pointer;
+}
+
+.audioRow button:hover{
+    background:var(--accent);
+    color:black;
+}
+
+.volumeRow{
+    display:flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    padding:10px 0 12px;
+}
+
+.volumeRow input{
+    flex:1;
+
+    accent-color:var(--accent);
+}
+
+/* SMARTSWITCH */
+
+.switchRow{
+    display:grid;
+
+    grid-template-columns:
+        auto
+        1fr
+        auto;
+
+    gap:8px;
+
+    align-items:center;
+
+    padding:6px 0;
+
+    border-top:1px solid rgba(255,255,255,0.08);
+}
+
+.switchUrl{
+    width:100%;
+
+    min-width:0;
+
+    padding:10px;
+
+    border:2px solid transparent;
+
+    border-radius:10px;
+
+    font-size:16px; /* verhindert Auto-Zoom auf iOS */
+}
+
+.switchUrl.invalid{
+    border-color:var(--danger);
+}
+
+.switchRow button{
+    min-width:40px;
+    min-height:40px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--card);
+
+    color:var(--text);
+
+    font-size:1.1rem;
+
+    cursor:pointer;
+}
+
+.switchRow button:hover{
+    background:var(--accent);
+    color:black;
+}
+
+.switchWarning{
+    margin-top:8px;
+
+    font-size:0.85rem;
+
+    line-height:1.35;
+
+    color:#fbbf24;
+}
+
+#stopAudioButton{
+    position:fixed;
+
+    top:max(1vh,env(safe-area-inset-top));
+    right:max(1vw,env(safe-area-inset-right));
+
+    z-index:5100;
+
+    padding:14px 22px;
+
+    border:none;
+
+    border-radius:14px;
+
+    background:var(--danger);
+
+    color:white;
+
+    font-size:clamp(1rem,2.4vh,1.6rem);
+    font-weight:700;
+
+    cursor:pointer;
+
+    box-shadow:
+        0 0 20px rgba(0,0,0,.5);
 }
 
 /* EINSTELLUNGEN */
@@ -398,6 +638,8 @@ main{
 
 .modal{
     position:relative;
+
+    overflow-y:auto;
 
     width:min(700px,95vw);
 
@@ -460,7 +702,7 @@ main{
 
     gap:6px;
 
-    max-height:min(400px,60vh);
+    max-height:min(260px,35vh);
 
     overflow-y:auto;
 
@@ -468,7 +710,7 @@ main{
 }
 
 .cityItem{
-    background:var(--card2);
+    background:var(--card);
 
     color:var(--text);
 
@@ -668,11 +910,7 @@ main{
     }
 
     #searchResults{
-        flex:1;
-
-        min-height:0;
-
-        max-height:none;
+        max-height:40vh;
     }
 
     .cityItem{
@@ -686,5 +924,13 @@ main{
 
     #settingsButton{
         transition:none;
+    }
+
+    /* kein Blinken, wenn das System Bewegung reduzieren soll */
+    #prayerAlert,
+    #alertTitle,
+    #alertPrayerName,
+    #alertPrayerTime{
+        animation:none;
     }
 }

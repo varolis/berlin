@@ -13,7 +13,7 @@
  * Nach Änderungen an den Dateien die Versionsnummer erhöhen.
  */
 
-const CACHE_NAME = "varolis-praytime-v1";
+const CACHE_NAME = "varolis-praytime-v5";
 
 const SHELL = [
     "./",
@@ -22,6 +22,7 @@ const SHELL = [
     "style.css",
     "manifest.json",
     "diyanet_stadtliste.json",
+    "ezan.mp3",
     "icon-192.png",
     "icon-512.png"
 ];
@@ -46,6 +47,48 @@ self.addEventListener("activate", event => {
     );
 });
 
+/* Audio wird in Teilstücken (Range) angefragt: aus dem Cache passend zuschneiden */
+async function rangeResponse(cached, rangeHeader) {
+    const buffer = await cached.arrayBuffer();
+    const size = buffer.byteLength;
+    const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+
+    let start = 0;
+    let end = size - 1;
+
+    if (match) {
+        if (match[1]) {
+            start = parseInt(match[1], 10);
+            if (match[2]) end = parseInt(match[2], 10);
+        } else if (match[2]) {
+            start = Math.max(0, size - parseInt(match[2], 10));
+        }
+    }
+
+    end = Math.min(end, size - 1);
+
+    return new Response(buffer.slice(start, end + 1), {
+        status: 206,
+        statusText: "Partial Content",
+        headers: {
+            "Content-Type": cached.headers.get("Content-Type") || "audio/mpeg",
+            "Content-Range": `bytes ${start}-${end}/${size}`,
+            "Content-Length": String(end - start + 1)
+        }
+    });
+}
+
+async function handleRange(request) {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request.url, { ignoreSearch: true });
+
+    if (cached && cached.status === 200) {
+        return rangeResponse(cached, request.headers.get("range"));
+    }
+
+    return fetch(request);
+}
+
 async function staleWhileRevalidate(event) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
@@ -53,8 +96,9 @@ async function staleWhileRevalidate(event) {
 
     const network = fetch(request)
         .then(response => {
-            if (response && response.ok) {
-                cache.put(request, response.clone());
+            // nur vollständige Antworten speichern (keine Teilantworten 206)
+            if (response && response.status === 200) {
+                cache.put(request, response.clone()).catch(() => {});
             }
             return response;
         })
@@ -86,6 +130,11 @@ self.addEventListener("fetch", event => {
 
     // nur eigene Dateien, fremde Domains (Gebetszeiten-API) nicht anfassen
     if (url.origin !== self.location.origin) return;
+
+    if (request.headers.has("range")) {
+        event.respondWith(handleRange(request));
+        return;
+    }
 
     event.respondWith(staleWhileRevalidate(event));
 });
