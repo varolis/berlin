@@ -407,9 +407,31 @@ function refreshDay() {
 /* Stadtauswahl                                                        */
 /* ------------------------------------------------------------------ */
 
+/* Kurzinfo in der zugeklappten Kopfzeile jedes Bereichs */
+function updateSectionSummaries() {
+    const audioCount = AUDIO_PRAYERS.filter(prayer => audioSettings.enabled[prayer.key]).length;
+
+    const switchCount = PRAYER_NAMES.filter(prayer =>
+        switchSettings.enabled[prayer.key] &&
+        parseSwitchUrl(switchSettings.urls[prayer.key] || "")
+    ).length;
+
+    const city = findCity(getStoredCityId());
+
+    $("audioInfo").textContent = audioCount ? audioCount + " vakit açık" : "kapalı";
+    $("switchInfo").textContent = switchCount ? switchCount + " vakit aktif" : "kapalı";
+    $("cityInfo").textContent = city ? city.city : "seçilmedi";
+}
+
 function openModal() {
     modalElement.classList.remove("hidden");
-    searchElement.focus();
+    updateSectionSummaries();
+
+    // ohne gültige Stadt: Städte-Bereich gleich aufklappen
+    if (!findCity(getStoredCityId())) {
+        $("citySettings").open = true;
+        searchElement.focus();
+    }
 }
 
 function closeModal() {
@@ -514,6 +536,7 @@ async function initializeApp() {
     }
 
     cityNameElement.textContent = city.city + " / " + city.country;
+    updateSectionSummaries();
     showStatus("Namaz vakitleri yükleniyor …");
 
     try {
@@ -784,6 +807,7 @@ function setupAudio() {
             audioSettings.enabled[prayer.key] = checkbox.checked;
             saveAudioSettings();
             updateAudioHint();
+            updateSectionSummaries();
         });
 
         label.append(checkbox, document.createTextNode(prayer.name));
@@ -1047,6 +1071,7 @@ function setupSwitch() {
 
             saveSwitchSettings();
             updateSwitchWarning();
+            updateSectionSummaries();
         };
 
         input.addEventListener("change", commit);
@@ -1055,6 +1080,7 @@ function setupSwitch() {
             switchSettings.enabled[key] = checkbox.checked;
             saveSwitchSettings();
             updateSwitchWarning();
+            updateSectionSummaries();
 
             if (checkbox.checked && !input.value.trim()) input.focus();
         });
@@ -1081,6 +1107,7 @@ function setupSwitch() {
     });
 
     updateSwitchWarning();
+    updateSectionSummaries();
 }
 
 /* Bildschirm wach halten (nur über https oder localhost verfügbar) */
