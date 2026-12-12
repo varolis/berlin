@@ -423,9 +423,30 @@ function updateSectionSummaries() {
     $("cityInfo").textContent = city ? city.city : "seçilmedi";
 }
 
+function getSettingsSections() {
+    return Array.from(document.querySelectorAll("#settingsModal details.settingsSection"));
+}
+
+// Akkordeon: nur ein Bereich darf gleichzeitig aufgeklappt sein
+function setupAccordion() {
+    getSettingsSections().forEach(section => {
+        section.addEventListener("toggle", () => {
+            if (!section.open) return;
+            getSettingsSections().forEach(other => {
+                if (other !== section) other.open = false;
+            });
+        });
+    });
+}
+
 function openModal() {
     modalElement.classList.remove("hidden");
     updateSectionSummaries();
+
+    // beim Öffnen zunächst alle Bereiche zuklappen
+    getSettingsSections().forEach(section => {
+        section.open = false;
+    });
 
     // ohne gültige Stadt: Städte-Bereich gleich aufklappen
     if (!findCity(getStoredCityId())) {
@@ -483,6 +504,8 @@ function setupSearch() {
 
 function setupModal() {
     $("settingsButton").addEventListener("click", openModal);
+
+    setupAccordion();
 
     const closeButton = $("closeModal");
     if (closeButton) {

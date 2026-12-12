@@ -13,7 +13,7 @@
  * Nach Änderungen an den Dateien die Versionsnummer erhöhen.
  */
 
-const CACHE_NAME = "varolis-praytime-v6";
+const CACHE_NAME = "varolis-praytime-v7";
 
 const SHELL = [
     "./",
