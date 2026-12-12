@@ -1181,8 +1181,10 @@ function isFullscreenSupported() {
 
 // läuft die Seite schon als installierte App im Vollbild, ist der Button überflüssig
 function isInstalledApp() {
+    // Im per Button ausgelösten Vollbild meldet der Browser selbst
+    // "display-mode: fullscreen" - das zählt nicht als installierte App
     return (
-        window.matchMedia("(display-mode: fullscreen)").matches ||
+        (!getFullscreenElement() && window.matchMedia("(display-mode: fullscreen)").matches) ||
         window.matchMedia("(display-mode: standalone)").matches ||
         window.navigator.standalone === true
     );
@@ -1209,6 +1211,27 @@ function updateFullscreenButton() {
 
 function setupFullscreen() {
     const button = $("fullscreenButton");
+
+    // Eingebettet (index.html mit iFrames): die Elternseite löst das Vollbild
+    // aus, damit auch die Wetter-Leiste sichtbar bleibt
+    if (window.parent !== window) {
+        window.addEventListener("message", event => {
+            if (event.source !== window.parent) return;
+
+            const data = event.data;
+            if (!data || data.type !== "fullscreenState") return;
+
+            button.classList.toggle("hidden", !data.supported);
+            $("fullscreenInfo").textContent = data.active ? "açık" : "kapalı";
+        });
+
+        button.addEventListener("click", () => {
+            window.parent.postMessage({ type: "toggleFullscreen" }, "*");
+        });
+
+        window.parent.postMessage({ type: "fullscreenReady" }, "*");
+        return;
+    }
 
     // Button nur zeigen, wenn der Browser Vollbild kann (z. B. nicht iPhone-Safari)
     if (!isFullscreenSupported() || isInstalledApp()) return;
