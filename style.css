@@ -417,6 +417,31 @@ main{
     transform:rotate(180deg);
 }
 
+/* Zeile "Tam Ekran": sieht aus wie ein Bereich, klappt aber nichts auf */
+
+.settingsAction{
+    display:flex;
+    align-items:center;
+    gap:10px;
+
+    width:100%;
+    min-height:48px;
+
+    border:none;
+
+    color:inherit;
+    font:inherit;
+    font-size:1.1rem;
+    font-weight:700;
+    text-align:left;
+
+    cursor:pointer;
+}
+
+.settingsAction:hover{
+    filter:brightness(1.15);
+}
+
 .summaryInfo{
     margin-left:auto;
 

@@ -1163,9 +1163,68 @@ function setupVisibility() {
     document.addEventListener("pointerdown", requestWakeLock);
 }
 
+/* ------------------------------------------------------------------ */
+/* Vollbild                                                            */
+/* ------------------------------------------------------------------ */
+
+function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function isFullscreenSupported() {
+    const root = document.documentElement;
+    return !!(
+        (document.fullscreenEnabled && root.requestFullscreen) ||
+        (document.webkitFullscreenEnabled && root.webkitRequestFullscreen)
+    );
+}
+
+// läuft die Seite schon als installierte App im Vollbild, ist der Button überflüssig
+function isInstalledApp() {
+    return (
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+    );
+}
+
+async function toggleFullscreen() {
+    try {
+        if (getFullscreenElement()) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else document.webkitExitFullscreen();
+        } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) await root.requestFullscreen();
+            else root.webkitRequestFullscreen();
+        }
+    } catch (error) {
+        console.warn("Tam ekran açılamadı:", error);
+    }
+}
+
+function updateFullscreenButton() {
+    $("fullscreenInfo").textContent = getFullscreenElement() ? "açık" : "kapalı";
+}
+
+function setupFullscreen() {
+    const button = $("fullscreenButton");
+
+    // Button nur zeigen, wenn der Browser Vollbild kann (z. B. nicht iPhone-Safari)
+    if (!isFullscreenSupported() || isInstalledApp()) return;
+
+    button.classList.remove("hidden");
+    button.addEventListener("click", toggleFullscreen);
+
+    document.addEventListener("fullscreenchange", updateFullscreenButton);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+    updateFullscreenButton();
+}
+
 async function main() {
     setupSearch();
     setupModal();
+    setupFullscreen();
     setupVisibility();
     setupAudio();
     setupSwitch();
