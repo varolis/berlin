@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SalahScreen</title>
+    <style>
+      /* Seite füllt das gesamte Viewport */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      /* Vertikale Aufteilung – Flexbox */
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+
+      /* Alle iFrames: volle Breite, kein Rahmen */
+      iframe {
+        width: 100%;
+        border: none;
+      }
+
+      /* Oben ≈ 90 % */
+      .frame-top {
+        flex: 9 0 0; /* 9 von 10 Anteilen */
+      }
+
+      /* Unten ≈ 10 % */
+      .frame-bottom {
+        flex: 1 0 0; /* 1 von 10 Anteilen */
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Ersetze about:blank durch deine gewünschte Quelle -->
+      <iframe class="frame-top" src="index.html" title="Oberer Bereich"></iframe>
+      <iframe class="frame-bottom" src="wetter-widget.html" title="Unterer Bereich"></iframe>
+    </div>
+  
+    <script>
+      // ---- Vollbild: wird hier (Elternseite) ausgelöst, damit BEIDE iFrames
+      //      (Gebetszeiten + Wetter) im Vollbild sichtbar bleiben ----
+      const prayerFrame = document.querySelector('iframe.frame-top');
+
+      const fsElement = () =>
+        document.fullscreenElement || document.webkitFullscreenElement || null;
+
+      const fsSupported = () => {
+        const root = document.documentElement;
+        return !!(
+          (document.fullscreenEnabled && root.requestFullscreen) ||
+          (document.webkitFullscreenEnabled && root.webkitRequestFullscreen)
+        );
+      };
+
+      // als installierte App läuft die Seite ohnehin ohne Browserleiste
+      // Achtung: Im per Button ausgelösten Vollbild meldet der Browser selbst
+      // "display-mode: fullscreen" – das darf nicht als installierte App zählen,
+      // sonst verschwindet der Schalter genau dann, wenn man ihn zum Beenden braucht
+      const isInstalledApp = () =>
+        (!fsElement() && window.matchMedia('(display-mode: fullscreen)').matches) ||
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      async function toggleFullscreen() {
+        try {
+          if (fsElement()) {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else document.webkitExitFullscreen();
+          } else {
+            const root = document.documentElement;
+            if (root.requestFullscreen) await root.requestFullscreen();
+            else root.webkitRequestFullscreen();
+          }
+        } catch (err) {
+          console.warn('Vollbild nicht möglich:', err);
+        }
+      }
+
+      // Zustand an die Einstellungen im Gebetszeiten‑iFrame melden
+      function sendFullscreenState() {
+        if (!prayerFrame || !prayerFrame.contentWindow) return;
+        prayerFrame.contentWindow.postMessage(
+          {
+            type: 'fullscreenState',
+            supported: fsSupported() && !isInstalledApp(),
+            active: !!fsElement()
+          },
+          '*'
+        );
+      }
+
+      document.addEventListener('fullscreenchange', sendFullscreenState);
+      document.addEventListener('webkitfullscreenchange', sendFullscreenState);
+      prayerFrame.addEventListener('load', sendFullscreenState);
+
+      // Nachrichten vom Gebetszeiten‑iFrame
+      window.addEventListener('message', (e) => {
+        if (!e.data) return;
+
+        // nur Nachrichten vom Gebetszeiten‑iFrame akzeptieren
+        if (e.source !== prayerFrame.contentWindow) return;
+
+        // Stadtauswahl an das Wetter‑iFrame weiterleiten
+        if (e.data.type === 'setCity') {
+          const weatherFrame = document.querySelector('iframe.frame-bottom');
+          if (weatherFrame && weatherFrame.contentWindow) {
+            weatherFrame.contentWindow.postMessage(e.data, '*');
+          }
+          return;
+        }
+
+        if (e.data.type === 'toggleFullscreen') toggleFullscreen();
+        if (e.data.type === 'fullscreenReady') sendFullscreenState();
+      });
+
+      // Aktualisiere das zweite iFrame (Wetter) alle 30 Minuten (1 800 000 ms)
+      const weatherFrame = document.querySelector('iframe.frame-bottom');
+      if (weatherFrame) {
+        setInterval(() => {
+          // Neu laden – behält dieselbe URL
+          if (weatherFrame.contentWindow) {
+            weatherFrame.contentWindow.location.reload();
+          } else {
+            // Fallback: Quell‑Attribut neu setzen
+            weatherFrame.src = weatherFrame.src;
+          }
+        }, 1_800_000);
+      }
+    </script>
+
+  </body>
+</html>

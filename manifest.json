@@ -1,8 +1,8 @@
 {
-  "name": "Varolis PrayTime",
-  "short_name": "PrayTime",
+  "name": "SalahScreen",
+  "short_name": "SalahScreen",
   "lang": "tr",
-  "start_url": "ezansaati.html",
+  "start_url": "index.html",
   "scope": ".",
   "display": "fullscreen",
   "display_override": [

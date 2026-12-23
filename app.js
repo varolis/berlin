@@ -5,13 +5,20 @@
 /* ------------------------------------------------------------------ */
 
 const PRAYER_NAMES = [
-    { key: "Imsak", name: "İmsak" },
-    { key: "Gunes", name: "Güneş" },
-    { key: "Ogle", name: "Öğle" },
-    { key: "Ikindi", name: "İkindi" },
-    { key: "Aksam", name: "Akşam" },
-    { key: "Yatsi", name: "Yatsı" }
+    { key: "Imsak", name: "Sabah", icon: "rise" },
+    { key: "Gunes", name: "Güneş", icon: "sun" },
+    { key: "Ogle", name: "Öğle", icon: "sun" },
+    { key: "Ikindi", name: "İkindi", icon: "rise" },
+    { key: "Aksam", name: "Akşam", icon: "rise" },
+    { key: "Yatsi", name: "Yatsı", icon: "moon" }
 ];
+
+/* Symbole der Kacheln (SVG-Pfade) */
+const PRAYER_ICONS = {
+    rise: '<path d="M7 17a5 5 0 0 1 10 0M12 5v3.500M4.200 8.700l2.200 2.200M19.800 8.700l-2.200 2.200M1.500 17H4M20 17h2.500M3 21h18"/>',
+    sun: '<circle cx="12" cy="12" r="4.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/>',
+    moon: '<path fill="currentColor" stroke="none" d="M10 2.500A10 10 0 1 0 21.500 15 8.500 8.500 0 0 1 10 2.500zM16 4l.7 1.800 1.800.7-1.800.7L16 9l-.7-1.800-1.800-.7 1.800-.7zM20.500 9l.5 1.300 1.300.5-1.300.5-.5 1.300-.5-1.300-1.300-.5 1.300-.5z"/>'
+};
 
 const API_BASE = "https://ezanvakti.emushaf.net/vakitler/";
 const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;      // Cache gilt 24 Stunden
@@ -36,12 +43,15 @@ let alertTimeout = null;
 const $ = id => document.getElementById(id);
 
 const cityNameElement = $("cityName");
-const clockElement = $("clock");
+const clockTimeElement = $("clockTime");
+const clockSecondsElement = $("clockSeconds");
 const gregorianDateElement = $("gregorianDate");
 const hijriDateElement = $("hijriDate");
 const prayerTimesElement = $("prayerTimes");
 const nextPrayerNameElement = $("nextPrayerName");
+const nextLabelElement = $("nextLabelText");
 const countdownElement = $("countdown");
+const progressElement = $("progressBar");
 const statusElement = $("statusMessage");
 const modalElement = $("settingsModal");
 const searchElement = $("citySearch");
@@ -93,6 +103,22 @@ function fold(text) {
         .toLocaleUpperCase("tr-TR")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
+}
+
+/* "BERLIN" → "Berlin". Nur türkische Orte unterscheiden in der Liste I und İ. */
+function formatPlace(text, country) {
+    const lower = country === "TÜRKİYE"
+        ? text.toLocaleLowerCase("tr-TR")
+        : text.replace(/İ/g, "I").toLowerCase();
+
+    return lower.replace(/(^|[^\p{L}\p{M}'’])(\p{L})/gu, (match, before, letter) =>
+        before + (country === "TÜRKİYE" ? letter.toLocaleUpperCase("tr-TR") : letter.toUpperCase())
+    );
+}
+
+/* Güneş (Sonnenaufgang) ist kein Gebet, daher ohne "Namazı" */
+function prayerTitle(prayer) {
+    return prayer.key === "Gunes" ? prayer.name : prayer.name + " Namazı";
 }
 
 function showStatus(message) {
@@ -270,31 +296,44 @@ function renderPrayerCards() {
         card.className = "prayerCard";
         card.dataset.key = prayer.key;
 
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 24 24");
+        icon.setAttribute("aria-hidden", "true");
+        icon.setAttribute("class", "prayerIcon " + prayer.icon);
+        icon.innerHTML = PRAYER_ICONS[prayer.icon];
+
         const name = document.createElement("div");
         name.className = "prayerName";
-        name.textContent = prayer.name;
+        name.textContent = prayerTitle(prayer);
 
         const time = document.createElement("div");
         time.className = "prayerTime";
         time.textContent = todayData[prayer.key];
 
-        card.append(name, time);
+        card.append(icon, name, time);
         prayerTimesElement.appendChild(card);
     });
 }
 
 function updateDates() {
-    gregorianDateElement.textContent = todayData ? todayData.MiladiTarihUzun : "--";
-    hijriDateElement.textContent = todayData ? todayData.HicriTarihUzun : "--";
+    // "23 Aralık 2026 Çarşamba" → "23 Aralık 2026, Çarşamba"
+    gregorianDateElement.textContent = todayData
+        ? todayData.MiladiTarihUzun.replace(/(\d{4}) (?=\p{L})/u, "$1, ")
+        : "--";
+    hijriDateElement.textContent = todayData ? todayData.HicriTarihUzun + " هـ" : "--";
 }
 
 function resetCountdown() {
     nextPrayerNameElement.textContent = "-";
     countdownElement.textContent = "00:00:00";
+    progressElement.style.width = "0";
 }
 
 function updateClock() {
-    clockElement.textContent = new Date().toLocaleTimeString("tr-TR");
+    const now = new Date();
+
+    clockTimeElement.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    clockSecondsElement.textContent = ":" + pad(now.getSeconds());
     setTimeout(updateClock, 1000);
 }
 
@@ -324,6 +363,7 @@ function updateNextPrayer() {
     const prayers = PRAYER_NAMES.map(prayer => ({
         key: prayer.key,
         name: prayer.name,
+        title: prayerTitle(prayer),
         time: todayData[prayer.key],
         date: prayerDate(todayData[prayer.key])
     }));
@@ -363,7 +403,7 @@ function updateNextPrayer() {
 
         next = {
             key: prayers[0].key,
-            name: prayers[0].name,
+            title: prayers[0].title,
             date: imsakTomorrow
         };
     }
@@ -374,21 +414,24 @@ function updateNextPrayer() {
     const minutes = pad(Math.floor((diff % 3600000) / 60000));
     const seconds = pad(Math.floor((diff % 60000) / 1000));
 
-    nextPrayerNameElement.textContent = next.name;
+    nextLabelElement.textContent = next.key === "Gunes" ? "Bir Sonraki Vakit" : "Bir Sonraki Namaz";
+    nextPrayerNameElement.textContent = next.title;
     countdownElement.textContent = `${hours}:${minutes}:${seconds}`;
 
-    /* Aktive Kachel: letztes bereits eingetretenes Gebet.
-       Vor İmsak läuft noch Yatsı vom Vortag. */
-    let activeIndex = -1;
+    /* Balken: verstrichener Anteil seit der vorigen Zeit.
+       Vor der ersten Zeit des Tages zählt Yatsı vom Vortag. */
+    const previous = prayers.filter(prayer => prayer.date <= now).pop();
+    const start = previous ? previous.date : prayerDate(todayData.Yatsi, -1);
+    const elapsedShare = (now - start) / (next.date - start);
 
-    prayers.forEach((prayer, index) => {
-        if (prayer.date <= now) activeIndex = index;
-    });
+    progressElement.style.width = Math.min(100, Math.max(0, elapsedShare * 100)).toFixed(1) + "%";
 
-    if (activeIndex < 0) activeIndex = prayers.length - 1;
+    /* Hervorgehobene Kachel: die aktuelle, also zuletzt eingetretene Zeit.
+       Vor der ersten Zeit des Tages läuft noch Yatsı vom Vortag. */
+    const currentKey = previous ? previous.key : "Yatsi";
 
-    prayerTimesElement.querySelectorAll(".prayerCard").forEach((card, index) => {
-        card.classList.toggle("active", index === activeIndex);
+    prayerTimesElement.querySelectorAll(".prayerCard").forEach(card => {
+        card.classList.toggle("active", card.dataset.key === currentKey);
     });
 }
 
@@ -526,6 +569,190 @@ function setupModal() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Stadt für das Wetter (indexweather.html)                            */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Die Stadtliste enthält keine Koordinaten. Sie werden deshalb so bestimmt:
+ * 1. Aus Sonnenauf- und -untergang der geladenen Gebetszeiten ergibt sich
+ *    die ungefähre Lage (Fehler meist um 10 km).
+ * 2. stadt_koordinaten.json (Daten: GeoNames, CC BY 4.0) enthält je Stadt-ID
+ *    alle gleichnamigen Orte. Der nächstgelegene davon wird übernommen.
+ *    Gibt es keinen in der Nähe, gilt die berechnete Lage.
+ */
+
+const WEATHER_CITY_KEY = "weatherCity";     // wird von wetter-widget.html gelesen
+const PLACE_MAX_DISTANCE = 50;              // km
+const RAD = Math.PI / 180;
+
+let placeList = null;
+
+/* Deklination (rad) und Zeitgleichung (Minuten) für einen Zeitpunkt */
+function sunPosition(time) {
+    const days = time / 86400000 - 10957.5;  // Tage seit 1.1.2000, 12 Uhr UTC
+    const anomaly = (357.529 + 0.98560028 * days) * RAD;
+    const meanLongitude = 280.459 + 0.98564736 * days;
+    const longitude = (
+        meanLongitude + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)
+    ) * RAD;
+    const tilt = 23.439 * RAD;
+    const ascension = Math.atan2(
+        Math.cos(tilt) * Math.sin(longitude),
+        Math.cos(longitude)
+    ) / RAD;
+
+    return {
+        declination: Math.asin(Math.sin(tilt) * Math.sin(longitude)),
+        equation: 4 * normalizeDegrees(meanLongitude - ascension)
+    };
+}
+
+/* Winkel in den Bereich -180 bis 180 Grad bringen */
+function normalizeDegrees(value) {
+    return ((value + 180) % 360 + 360) % 360 - 180;
+}
+
+function parseMinutes(text) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(text || "");
+    return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+}
+
+/* Lage aus den Sonnenzeiten; null, wenn es keine gibt (z. B. Polarnacht) */
+function estimatePosition(data) {
+    const longitudes = [];
+    const days = [];
+
+    data.forEach(item => {
+        const date = /^(\d{4})-(\d{2})-(\d{2})T.*([+-])(\d{2}):(\d{2})$/
+            .exec(item.MiladiTarihUzunIso8601 || "");
+        const sunrise = parseMinutes(item.GunesDogus);
+        let sunset = parseMinutes(item.GunesBatis);
+
+        if (!date || isNaN(sunrise) || isNaN(sunset) || sunrise === sunset) return;
+        if (sunset < sunrise) sunset += 24 * 60;
+
+        const offset = (date[4] === "-" ? -1 : 1) * (Number(date[5]) * 60 + Number(date[6]));
+        const noon = (sunrise + sunset) / 2 - offset;   // Minuten UTC
+        const sun = sunPosition(
+            Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3])) + noon * 60000
+        );
+
+        longitudes.push(normalizeDegrees((720 - noon - sun.equation) / 4));
+        days.push({ declination: sun.declination, halfDay: (sunset - sunrise) / 8 * RAD });
+    });
+
+    if (days.length < 5) return null;
+
+    // Breitengrad suchen, der am besten zu allen Tageslängen passt
+    const error = latitude => days.reduce((sum, day) => {
+        const cosine = (Math.sin(-0.833 * RAD) - Math.sin(latitude * RAD) * Math.sin(day.declination)) /
+            (Math.cos(latitude * RAD) * Math.cos(day.declination));
+        const halfDay = Math.acos(Math.min(1, Math.max(-1, cosine)));
+
+        return sum + (halfDay - day.halfDay) ** 2;
+    }, 0);
+
+    let lat = 0;
+
+    for (let test = -72; test <= 72; test += 0.5) {
+        if (error(test) < error(lat)) lat = test;
+    }
+
+    for (let step = 0.25; step > 0.005; step /= 2) {
+        if (error(lat - step) < error(lat)) lat -= step;
+        else if (error(lat + step) < error(lat)) lat += step;
+    }
+
+    longitudes.sort((a, b) => a - b);
+
+    return { lat, lon: longitudes[Math.floor(longitudes.length / 2)] };
+}
+
+function distanceKm(a, b) {
+    return 111.2 * Math.hypot(
+        a.lat - b.lat,
+        normalizeDegrees(a.lon - b.lon) * Math.cos(a.lat * RAD)
+    );
+}
+
+async function loadPlaces(cityId) {
+    if (!placeList) {
+        try {
+            const response = await fetch("stadt_koordinaten.json");
+            if (!response.ok) throw new Error(String(response.status));
+            placeList = await response.json();
+        } catch (error) {
+            console.warn("Koordinatenliste nicht geladen:", error);
+        }
+    }
+
+    const values = (placeList && placeList[cityId]) || [];
+    const places = [];
+
+    for (let i = 0; i < values.length; i += 2) {
+        places.push({ lat: values[i], lon: values[i + 1] });
+    }
+
+    return places;
+}
+
+async function findPosition(cityId, data) {
+    if (data.length === 0) return null;
+
+    const places = await loadPlaces(cityId);
+    const estimate = estimatePosition(data);
+
+    if (!estimate) {
+        // Polargebiet ohne Sonnenauf-/untergang: nur bei eindeutigem Ort
+        const polar = places.filter(place => Math.abs(place.lat) > 60);
+        return polar.length === 1 ? polar[0] : null;
+    }
+
+    places.sort((a, b) => distanceKm(estimate, a) - distanceKm(estimate, b));
+
+    return places.length && distanceKm(estimate, places[0]) <= PLACE_MAX_DISTANCE
+        ? places[0]
+        : estimate;
+}
+
+function readWeatherCity() {
+    try {
+        return JSON.parse(localStorage.getItem(WEATHER_CITY_KEY));
+    } catch {
+        return null;
+    }
+}
+
+/* Stadt fürs Wetter speichern und, falls eingebettet, sofort melden */
+async function updateWeatherCity(city) {
+    const id = String(city.id);
+    const known = readWeatherCity();
+    let position = known && known.id === id && known.lat !== null ? known : null;
+
+    if (!position) position = await findPosition(id, prayerData);
+
+    // inzwischen wurde eine andere Stadt gewählt
+    if (getStoredCityId() !== id) return;
+
+    const weatherCity = {
+        id,
+        city: formatPlace(city.city, city.country),
+        lat: position ? Number(position.lat.toFixed(2)) : null,
+        lon: position ? Number(position.lon.toFixed(2)) : null
+    };
+
+    try {
+        localStorage.setItem(WEATHER_CITY_KEY, JSON.stringify(weatherCity));
+    } catch (error) {
+        console.warn("Hava durumu şehri kaydedilemedi:", error);
+    }
+
+    if (window.parent !== window) {
+        window.parent.postMessage({ type: "setCity", ...weatherCity }, "*");
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /* Ablauf                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -558,7 +785,8 @@ async function initializeApp() {
         return;
     }
 
-    cityNameElement.textContent = city.city + " / " + city.country;
+    cityNameElement.textContent =
+        formatPlace(city.city, city.country) + ", " + formatPlace(city.country, city.country);
     updateSectionSummaries();
     showStatus("Namaz vakitleri yükleniyor …");
 
@@ -567,12 +795,14 @@ async function initializeApp() {
     } catch (error) {
         console.error(error);
         showStatus("Namaz vakitleri yüklenemedi. Lütfen internet bağlantısını kontrol edin.");
+        updateWeatherCity(city);
         return;
     }
 
     hideStatus();
     refreshDay();
     updateAudioHint();
+    updateWeatherCity(city);
 }
 
 function startPrayerTimer() {
@@ -588,6 +818,7 @@ async function reloadCurrentCity() {
     try {
         await loadPrayerData(cityId);
         hideStatus();
+        updateWeatherCity(findCity(cityId));
     } catch (error) {
         console.error("Güncelleme başarısız:", error);
     }
@@ -1149,6 +1380,15 @@ async function requestWakeLock() {
     }
 }
 
+/* WLAN-Symbol: durchgestrichen, solange das Gerät offline ist */
+function setupNetworkIcon() {
+    const update = () => $("networkIcon").classList.toggle("offline", !navigator.onLine);
+
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+}
+
 /* Smartphone: beim Zurückkehren in die App sofort aktualisieren */
 function setupVisibility() {
     document.addEventListener("visibilitychange", () => {
@@ -1212,7 +1452,7 @@ function updateFullscreenButton() {
 function setupFullscreen() {
     const button = $("fullscreenButton");
 
-    // Eingebettet (index.html mit iFrames): die Elternseite löst das Vollbild
+    // Eingebettet (indexweather.html mit iFrames): die Elternseite löst das Vollbild
     // aus, damit auch die Wetter-Leiste sichtbar bleibt
     if (window.parent !== window) {
         window.addEventListener("message", event => {
@@ -1249,6 +1489,7 @@ async function main() {
     setupModal();
     setupFullscreen();
     setupVisibility();
+    setupNetworkIcon();
     setupAudio();
     setupSwitch();
     updateClock();

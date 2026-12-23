@@ -8,10 +8,19 @@
   <!--  Basis-Styles für die Seite  -->
   <style>
     /* Seite füllt das Fenster komplett, keine Ränder */
-    html,body{margin:0;padding:0}
+    html,body{margin:0;padding:0;height:100%}
     body{
       font-family:system-ui,-apple-system,Arial,sans-serif;
-      background:#f2f4f6;
+      background:#04202b;           /* wie die Leiste */
+    }
+    /* Leiste füllt den Bereich bis zum unteren Rand (auch bei Meldungen) */
+    .weatherBar{
+      min-height:100%;
+      box-sizing:border-box;
+      display:flex;
+      align-items:center;
+      padding:0 1.4rem;
+      color:#fff;
     }
   </style>
 </head>
@@ -19,8 +28,6 @@
 
   <!--  1️⃣  Widget-Container  -->
   <div class="weatherBar"
-       data-city="Berlin"
-       data-lat="52.5208" data-lon="13.4095"
        style="--widget-font-size:18px;">
     <noscript>Bitte JavaScript aktivieren, um das Wetter zu sehen.</noscript>
   </div>
@@ -51,10 +58,36 @@
       95:'⛈️',96:'⛈️',99:'⛈️'
     };
 
-    const boxes = document.querySelectorAll(BAR_SEL);
+    const box = document.querySelector(BAR_SEL);
+    let shown = '';     // zuletzt angefragte Stadt
 
-    for (const box of boxes) {
-      const { lat, lon, city } = box.dataset;
+    /* Stadt der Gebetszeiten-App (app.js speichert sie im localStorage) */
+    function storedCity() {
+      try {
+        return JSON.parse(localStorage.getItem('weatherCity'));
+      } catch {
+        return null;
+      }
+    }
+
+    async function showWeather(place) {
+      const key = JSON.stringify(place && [place.city, place.lat, place.lon]);
+      if (key === shown) return;
+      shown = key;
+
+      if (!place) {
+        box.textContent = 'Bitte zuerst eine Stadt wählen.';
+        return;
+      }
+
+      const { lat, lon, city } = place;
+
+      if (typeof lat !== 'number' || typeof lon !== 'number') {
+        box.textContent = `Für ${city} ist kein Wetter verfügbar.`;
+        return;
+      }
+
+      box.textContent = `Wetter für ${city} wird geladen …`;
 
       try {
         /* Daten abrufen */
@@ -62,6 +95,9 @@
         const res = await fetch(url);
         if (!res.ok) throw new Error(res.statusText);
         const json = await res.json();
+
+        // inzwischen wurde eine andere Stadt gewählt
+        if (key !== shown) return;
 
         const now = json.current_weather;
         const d   = json.daily;
@@ -79,13 +115,13 @@
               overflow:hidden;            /* für extrem schmale Bildschirme */
               padding:0 1.4rem;
               /* Optik */
-              --bg:#0288d1;               /* Hintergrundfarbe            */
+              --bg:linear-gradient(180deg,#07303a,#04182a); /* Hintergrundfarbe            */
               --fg:#ffffff;               /* Textfarbe                   */
               font-size:var(--widget-font-size,16px);
-              font-family:Arial,sans-serif;
+              font-family:"Segoe UI",Arial,sans-serif;
               color:var(--fg);
               background:var(--bg);
-              box-shadow:0 4px 12px #0003;
+              border-top:2px solid #24b67c;
             }
             /* linker Block: Stadt + aktuell */
             ${BAR_SEL} .current{
@@ -126,7 +162,7 @@
 
           <!-- linker Block -->
           <div class="current">
-            <span class="city">${city ?? ''}</span>
+            <span class="city"></span>
             <span class="iconNow">${CODE[now.weathercode] ?? ''}</span>
             <span class="tempNow">${now.temperature.toFixed(0)}°C</span>
           </div>
@@ -148,11 +184,22 @@
 
           <a class="src" href="https://open-meteo.com" target="_blank" title="Daten: Open-Meteo">ⓘ</a>
         `;
+        box.querySelector('.city').textContent = city;
       } catch (err) {
+        if (key !== shown) return;
+        shown = '';       // nächste Meldung darf es erneut versuchen
         box.textContent='Wetter konnte nicht geladen werden 😕';
         console.error(err);
       }
     }
+
+    /* Neue Stadt aus der Gebetszeiten-App (über indexweather.html) */
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent || !e.data || e.data.type !== 'setCity') return;
+      showWeather(e.data);
+    });
+
+    showWeather(storedCity());
   })();
   </script>
 

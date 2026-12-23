@@ -1,138 +1,309 @@
 <!DOCTYPE html>
-<html lang="de">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Ezansaati</title>
-    <style>
-      /* Seite füllt das gesamte Viewport */
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-      }
+<html lang="tr">
+<head>
 
-      /* Vertikale Aufteilung – Flexbox */
-      .container {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-      }
+<meta charset="UTF-8">
 
-      /* Alle iFrames: volle Breite, kein Rahmen */
-      iframe {
-        width: 100%;
-        border: none;
-      }
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+>
 
-      /* Oben ≈ 90 % */
-      .frame-top {
-        flex: 9 0 0; /* 9 von 10 Anteilen */
-      }
+<title>SalahScreen</title>
 
-      /* Unten ≈ 10 % */
-      .frame-bottom {
-        flex: 1 0 0; /* 1 von 10 Anteilen */
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <!-- Ersetze about:blank durch deine gewünschte Quelle -->
-      <iframe class="frame-top" src="ezansaati.html" title="Oberer Bereich"></iframe>
-      <iframe class="frame-bottom" src="wetter-widget.html" title="Unterer Bereich"></iframe>
+<link rel="stylesheet" href="style.css">
+
+<link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%95%8C%3C/text%3E%3C/svg%3E"
+>
+
+<meta
+    name="theme-color"
+    content="#04182a"
+>
+
+<!-- Als App auf den Startbildschirm legen -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SalahScreen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+</head>
+
+<body>
+
+<header>
+
+    <div class="brand">
+
+        <svg class="brandIcon" viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M32 6v8M32 14c4 8 17 11 17 23 0 3-1 5-2 7H17c-1-2-2-4-2-7 0-12 13-15 17-23z"/>
+            <path d="M34 2a4 4 0 1 0 2 5"/>
+            <path d="M3 70V34l4-8 4 8v36M53 70V34l4-8 4 8v36M2 40h10M52 40h10"/>
+            <path d="M12 50h40M16 44v6M48 44v6"/>
+            <path d="M25 70v-9c0-4 4-6 7-9 3 3 7 5 7 9v9M16 70v-8c0-2 2-3 3-4 1 1 3 2 3 4v8M42 70v-8c0-2 2-3 3-4 1 1 3 2 3 4v8M2 70h60"/>
+        </svg>
+
+        <div>
+            <div class="brandName">Salah<span>Screen</span></div>
+            <div class="brandText">Dijital Namaz Vakitleri Ekranı</div>
+        </div>
+
     </div>
-  
-    <script>
-      // ---- Vollbild: wird hier (Elternseite) ausgelöst, damit BEIDE iFrames
-      //      (Gebetszeiten + Wetter) im Vollbild sichtbar bleiben ----
-      const prayerFrame = document.querySelector('iframe.frame-top');
 
-      const fsElement = () =>
-        document.fullscreenElement || document.webkitFullscreenElement || null;
+    <div class="headerInfo">
 
-      const fsSupported = () => {
-        const root = document.documentElement;
-        return !!(
-          (document.fullscreenEnabled && root.requestFullscreen) ||
-          (document.webkitFullscreenEnabled && root.webkitRequestFullscreen)
-        );
-      };
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5zm0 10.3A2.8 2.8 0 1 1 12 6.200a2.800 2.800 0 0 1 0 5.600z"/>
+        </svg>
 
-      // als installierte App läuft die Seite ohnehin ohne Browserleiste
-      // Achtung: Im per Button ausgelösten Vollbild meldet der Browser selbst
-      // "display-mode: fullscreen" – das darf nicht als installierte App zählen,
-      // sonst verschwindet der Schalter genau dann, wenn man ihn zum Beenden braucht
-      const isInstalledApp = () =>
-        (!fsElement() && window.matchMedia('(display-mode: fullscreen)').matches) ||
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true;
+        <div id="cityName">Şehir yükleniyor...</div>
 
-      async function toggleFullscreen() {
-        try {
-          if (fsElement()) {
-            if (document.exitFullscreen) await document.exitFullscreen();
-            else document.webkitExitFullscreen();
-          } else {
-            const root = document.documentElement;
-            if (root.requestFullscreen) await root.requestFullscreen();
-            else root.webkitRequestFullscreen();
-          }
-        } catch (err) {
-          console.warn('Vollbild nicht möglich:', err);
-        }
-      }
+        <span class="divider"></span>
 
-      // Zustand an die Einstellungen im Gebetszeiten‑iFrame melden
-      function sendFullscreenState() {
-        if (!prayerFrame || !prayerFrame.contentWindow) return;
-        prayerFrame.contentWindow.postMessage(
-          {
-            type: 'fullscreenState',
-            supported: fsSupported() && !isInstalledApp(),
-            active: !!fsElement()
-          },
-          '*'
-        );
-      }
+        <!-- durchgestrichen, wenn keine Netzwerkverbindung besteht -->
+        <svg id="networkIcon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" role="img" aria-label="Ağ bağlantısı">
+            <path d="M2.500 9.300a14 14 0 0 1 19 0M6 13.200a9 9 0 0 1 12 0M9.300 16.800a4.200 4.200 0 0 1 5.400 0"/>
+            <circle cx="12" cy="19.800" r=".6" fill="currentColor"/>
+            <path class="offlineMark" d="M4 3l16 18"/>
+        </svg>
 
-      document.addEventListener('fullscreenchange', sendFullscreenState);
-      document.addEventListener('webkitfullscreenchange', sendFullscreenState);
-      prayerFrame.addEventListener('load', sendFullscreenState);
+        <button id="settingsButton" aria-label="Ayarlar">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 1.500h4l.6 2.900 1.900.8 2.500-1.600 2.800 2.800-1.600 2.500.8 1.900 2.900.6v4l-2.900.6-.8 1.900 1.600 2.500-2.800 2.800-2.500-1.600-1.900.8-.6 2.900h-4l-.6-2.900-1.900-.8L5 22.800 2.200 20l1.600-2.500-.8-1.900L.1 15v-4L3 10.400l.8-1.900L2.200 6 5 3.200l2.500 1.600 1.900-.8zM12 8.700a4.300 4.300 0 1 0 0 8.600 4.300 4.300 0 0 0 0-8.600z"/>
+            </svg>
+        </button>
 
-      // Nachrichten vom Gebetszeiten‑iFrame
-      window.addEventListener('message', (e) => {
-        if (!e.data) return;
+    </div>
 
-        // Stadtauswahl an das Wetter‑iFrame weiterleiten
-        if (e.data.type === 'setCity') {
-          const weatherFrame = document.querySelector('iframe.frame-bottom');
-          if (weatherFrame && weatherFrame.contentWindow) {
-            weatherFrame.contentWindow.postMessage(e.data, '*');
-          }
-          return;
-        }
+</header>
 
-        // Vollbild‑Nachrichten nur vom Gebetszeiten‑iFrame akzeptieren
-        if (e.source !== prayerFrame.contentWindow) return;
+<main>
 
-        if (e.data.type === 'toggleFullscreen') toggleFullscreen();
-        if (e.data.type === 'fullscreenReady') sendFullscreenState();
-      });
+    <section id="now">
 
-      // Aktualisiere das zweite iFrame (Wetter) alle 30 Minuten (1 800 000 ms)
-      const weatherFrame = document.querySelector('iframe.frame-bottom');
-      if (weatherFrame) {
-        setInterval(() => {
-          // Neu laden – behält dieselbe URL
-          if (weatherFrame.contentWindow) {
-            weatherFrame.contentWindow.location.reload();
-          } else {
-            // Fallback: Quell‑Attribut neu setzen
-            weatherFrame.src = weatherFrame.src;
-          }
-        }, 1_800_000);
-      }
-    </script>
+        <div id="clock"><span id="clockTime">00:00</span><span id="clockSeconds">:00</span></div>
 
-  </body>
+        <div class="dateRow">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true">
+                <rect x="2.500" y="4.500" width="19" height="17" rx="3"/>
+                <path d="M2.500 9.500h19M7.500 2v4M16.500 2v4M7.500 13.500h.01M12 13.500h.01M16.500 13.500h.01M7.500 17.500h.01M12 17.500h.01"/>
+            </svg>
+            <div id="gregorianDate">--</div>
+        </div>
+
+        <div class="dateRow">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10 2.500A10 10 0 1 0 21.500 15 8.500 8.500 0 0 1 10 2.500zM16 4l.7 1.800 1.800.7-1.800.7L16 9l-.7-1.800-1.800-.7 1.800-.7zM20.500 9l.5 1.300 1.300.5-1.300.5-.5 1.300-.5-1.300-1.300-.5 1.300-.5z"/>
+            </svg>
+            <div id="hijriDate">--</div>
+        </div>
+
+    </section>
+
+    <section id="nextPrayerBox">
+
+        <div class="nextInfo">
+
+            <div class="nextLabel">
+                <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <!-- Dua: kleine Finger innen aneinander, Daumen außen -->
+                    <path id="hand" d="M12 44.500C11.500 41 9.500 38 7.500 35 5 31 4 25 3.500 19.500 3.200 15.500 8 15.500 9 19.500L10.700 25C14.500 25.800 17.500 28.500 18.500 32.500M10.700 25L15.300 7.500C16.200 4.300 20.300 4.500 20.300 7.500M16.300 22L20.800 4.500C21.700 1 26 1.500 25.800 5M21 23L25.800 6.500C26.800 4.500 29.200 5.800 28.900 8.500M25.200 25L28.900 10.500C30.200 9.500 31.200 11 31.100 13L30.300 34.500C29.800 38.500 26.500 41 24.800 44.500Q18.400 46.500 12 44.500"/>
+                    <use href="#hand" transform="matrix(-1 0 0 1 64 0)"/>
+                </svg>
+                <h2 id="nextLabelText">Bir Sonraki Namaz</h2>
+            </div>
+
+            <div id="nextPrayerName">-</div>
+
+            <div class="nextTime">
+                <span>Kalan Süre:</span>
+                <span id="countdown">00:00:00</span>
+            </div>
+
+            <div class="progress"><div id="progressBar"></div></div>
+
+        </div>
+
+        <div class="arch"></div>
+
+    </section>
+
+    <section id="prayerTimes">
+
+    </section>
+
+</main>
+
+<div
+    id="statusMessage"
+    class="hidden"
+    role="status"
+    aria-live="polite"
+></div>
+
+<div
+    id="settingsModal"
+    class="hidden"
+>
+
+    <div class="modal">
+
+        <button
+            id="closeModal"
+            aria-label="Kapat"
+        >
+            ✕
+        </button>
+
+        <h2>
+            Ayarlar
+        </h2>
+
+        <!-- BÖLÜM 1: EZAN AYARI -->
+
+        <details
+            id="audioSettings"
+            class="settingsSection"
+        >
+
+            <summary>
+                <span class="summaryTitle">Ezan Ayarı</span>
+                <span class="summaryInfo" id="audioInfo"></span>
+            </summary>
+
+            <p class="audioHelp">
+                İstediğiniz vakitler için sesi açın.
+                📁 ile her vakit için kendi ses dosyanızı
+                seçebilirsiniz, aksi halde ezan.mp3 çalınır.
+            </p>
+
+            <div id="audioRows"></div>
+
+            <label class="volumeRow">
+                Ses düzeyi
+                <input
+                    type="range"
+                    id="audioVolume"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                >
+            </label>
+
+            <input
+                type="file"
+                id="audioFile"
+                accept="audio/*"
+                hidden
+            >
+
+        </details>
+
+        <!-- BÖLÜM 2: SMARTSWITCH AYARI -->
+
+        <details
+            id="switchSettings"
+            class="settingsSection"
+        >
+
+            <summary>
+                <span class="summaryTitle">Smartswitch Ayarı</span>
+                <span class="summaryInfo" id="switchInfo"></span>
+            </summary>
+
+            <p class="audioHelp">
+                Vakit girdiğinde arka planda çağrılacak bir internet
+                adresi yazın (ör. Shelly, Tasmota, Home Assistant,
+                IFTTT). Adres bu cihazda kaydedilir. Boş bırakılırsa
+                istek gönderilmez.
+            </p>
+
+            <div id="switchRows"></div>
+
+            <p
+                id="switchWarning"
+                class="switchWarning hidden"
+            >
+                ⚠ Bu sayfa https ile açıldığı için tarayıcı http://
+                ile başlayan adresleri engelleyebilir. https://
+                adresi kullanın.
+            </p>
+
+        </details>
+
+        <!-- BÖLÜM 3: ŞEHİR SEÇ -->
+
+        <details
+            id="citySettings"
+            class="settingsSection"
+        >
+
+            <summary>
+                <span class="summaryTitle">Şehir Seç</span>
+                <span class="summaryInfo" id="cityInfo"></span>
+            </summary>
+
+            <input
+                type="text"
+                id="citySearch"
+                placeholder="Şehir ara..."
+                autocomplete="off"
+            >
+
+            <div id="searchResults">
+
+            </div>
+
+        </details>
+
+        <!-- BÖLÜM 4: TAM EKRAN -->
+
+        <button
+            type="button"
+            id="fullscreenButton"
+            class="settingsSection settingsAction hidden"
+        >
+            <span class="summaryTitle">Tam Ekran</span>
+            <span class="summaryInfo" id="fullscreenInfo"></span>
+        </button>
+
+    </div>
+
+</div>
+
+<button
+    id="stopAudioButton"
+    class="hidden"
+>
+    ■ Ezanı durdur
+</button>
+
+<!-- VAKİT UYARISI (dokununca kapanır) -->
+
+<div
+    id="prayerAlert"
+    class="hidden"
+>
+
+    <div id="alertTitle">
+        VAKİT GİRDİ
+    </div>
+
+    <div id="alertPrayerName">
+        İMSAK
+    </div>
+
+    <div id="alertPrayerTime">
+        05:58
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
 </html>

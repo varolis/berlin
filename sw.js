@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * Service Worker für Varolis PrayTime
+ * Service Worker für SalahScreen
  *
  * - Die App-Dateien werden beim Installieren zwischengespeichert und
  *   funktionieren danach auch ohne Internet.
@@ -13,15 +13,18 @@
  * Nach Änderungen an den Dateien die Versionsnummer erhöhen.
  */
 
-const CACHE_NAME = "varolis-praytime-v10";
+const CACHE_NAME = "salahscreen-v14";
 
 const SHELL = [
     "./",
-    "ezansaati.html",
+    "index.html",
+    "indexweather.html",
+    "wetter-widget.html",
     "app.js",
     "style.css",
     "manifest.json",
     "diyanet_stadtliste.json",
+    "stadt_koordinaten.json",
     "ezan.mp3",
     "icon-192.png",
     "icon-512.png"
@@ -114,7 +117,7 @@ async function staleWhileRevalidate(event) {
 
     // offline und noch nicht gespeichert: Startseite als Notlösung
     if (request.mode === "navigate") {
-        const fallback = await cache.match("ezansaati.html");
+        const fallback = await cache.match("index.html");
         if (fallback) return fallback;
     }
 
