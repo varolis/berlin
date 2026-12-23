@@ -5,37 +5,53 @@
  *
  * - Die App-Dateien werden beim Installieren zwischengespeichert und
  *   funktionieren danach auch ohne Internet.
- * - Strategie "stale-while-revalidate": Es wird sofort die gespeicherte
- *   Version gezeigt und im Hintergrund die neueste geholt.
- * - Die Gebetszeiten (andere Domain) bleiben unberührt. Sie speichert
- *   app.js selbst im localStorage.
+ * - HTML-Seiten kommen zuerst aus dem Netz. Nur ohne (oder bei sehr
+ *   langsamem) Internet wird die gespeicherte Version gezeigt.
+ * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=15).
+ *   Eine neue Seite lädt dadurch nie das alte CSS oder JavaScript.
+ * - Übrige Dateien: sofort aus dem Speicher, im Hintergrund erneuern.
+ * - Die Gebetszeiten (andere Domain) bleiben unberührt. Die App speichert
+ *   sie selbst im localStorage.
  *
- * Nach Änderungen an den Dateien die Versionsnummer erhöhen.
+ * Nach Änderungen an den Dateien die Versionsnummer an DREI Stellen erhöhen:
+ * hier VERSION und in index.html beide ?v=...
  */
 
-const CACHE_NAME = "salahscreen-v14";
+const VERSION = "15";
+const CACHE_NAME = "salahscreen-v" + VERSION;
+const PAGE_TIMEOUT = 5000;      // ms, danach gespeicherte Seite zeigen
 
-const SHELL = [
+/* Ohne diese Dateien läuft die App nicht. Fehlt eine davon (z. B. weil der
+   Upload noch nicht fertig ist), bleibt die bisherige Version aktiv. */
+const CORE = [
     "./",
     "index.html",
     "indexweather.html",
     "wetter-widget.html",
-    "app.js",
-    "style.css",
+    "salahscreen.js?v=" + VERSION,
+    "salahscreen.css?v=" + VERSION,
+    "diyanet_stadtliste.json"
+];
+
+const OPTIONAL = [
     "manifest.json",
-    "diyanet_stadtliste.json",
     "stadt_koordinaten.json",
     "ezan.mp3",
     "icon-192.png",
     "icon-512.png"
 ];
 
+/* am Zwischenspeicher des Browsers vorbei laden */
+const fresh = url => new Request(url, { cache: "reload" });
+
 self.addEventListener("install", event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => Promise.allSettled(SHELL.map(url => cache.add(url))))
-            .then(() => self.skipWaiting())
-    );
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE_NAME);
+
+        await cache.addAll(CORE.map(fresh));
+        await Promise.allSettled(OPTIONAL.map(url => cache.add(fresh(url))));
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener("activate", event => {
@@ -92,15 +108,47 @@ async function handleRange(request) {
     return fetch(request);
 }
 
+/* HTML-Seiten: zuerst aus dem Netz, sonst aus dem Speicher */
+async function pageFirstFromNetwork(event) {
+    const request = event.request;
+    const cache = await caches.open(CACHE_NAME);
+
+    const network = fetch(request, { cache: "no-cache" })
+        .then(response => {
+            if (response.status === 200) {
+                cache.put(request, response.clone()).catch(() => {});
+            }
+            return response;
+        });
+
+    event.waitUntil(network.catch(() => {}));
+
+    const cached = await cache.match(request, { ignoreSearch: true });
+
+    try {
+        if (!cached) return await network;
+
+        const timeout = new Promise(resolve => setTimeout(resolve, PAGE_TIMEOUT));
+        const response = await Promise.race([network, timeout]);
+
+        return response && response.status < 500 ? response : cached;
+    } catch {
+        // offline: gespeicherte Seite, sonst die Startseite
+        return cached || await cache.match("index.html") || Response.error();
+    }
+}
+
 async function staleWhileRevalidate(event) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request, { ignoreSearch: true });
+
+    // mit Versionsnummer vergleichen: ?v=15 und ?v=16 sind verschiedene Dateien
+    const cached = await cache.match(request);
 
     const network = fetch(request)
         .then(response => {
             // nur vollständige Antworten speichern (keine Teilantworten 206)
-            if (response && response.status === 200) {
+            if (response.status === 200) {
                 cache.put(request, response.clone()).catch(() => {});
             }
             return response;
@@ -112,16 +160,7 @@ async function staleWhileRevalidate(event) {
         return cached;
     }
 
-    const response = await network;
-    if (response) return response;
-
-    // offline und noch nicht gespeichert: Startseite als Notlösung
-    if (request.mode === "navigate") {
-        const fallback = await cache.match("index.html");
-        if (fallback) return fallback;
-    }
-
-    return Response.error();
+    return await network || Response.error();
 }
 
 self.addEventListener("fetch", event => {
@@ -136,6 +175,11 @@ self.addEventListener("fetch", event => {
 
     if (request.headers.has("range")) {
         event.respondWith(handleRange(request));
+        return;
+    }
+
+    if (request.mode === "navigate") {
+        event.respondWith(pageFirstFromNetwork(event));
         return;
     }
 
