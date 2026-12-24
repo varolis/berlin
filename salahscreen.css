@@ -98,7 +98,7 @@ header{
 
     gap:calc(2*var(--u));
 
-    padding-left:calc(2*var(--u));
+    padding-inline-start:calc(2*var(--u));
 }
 
 .brand{
@@ -221,10 +221,11 @@ main{
     display:flex;
     flex-direction:column;
     justify-content:center;
+    align-items:flex-start;
 
     gap:calc(1.1*var(--u));
 
-    padding-left:calc(3*var(--u));
+    padding-inline-start:calc(3*var(--u));
 
     min-width:0;
 
@@ -262,6 +263,8 @@ main{
     font-size:calc(2.4*var(--u));
 
     line-height:1.2;
+
+    white-space:nowrap;
 }
 
 /* NÄCHSTES GEBET */
@@ -319,6 +322,8 @@ main{
 }
 
 #nextPrayerName{
+    align-self:flex-start;
+
     font-size:calc(4.2*var(--u));
     font-weight:700;
 
@@ -326,6 +331,8 @@ main{
 }
 
 .nextTime{
+    align-self:flex-start;
+
     display:flex;
     align-items:baseline;
 
@@ -337,7 +344,7 @@ main{
 }
 
 #countdown{
-    font-size:calc(4.2*var(--u));
+    font-size:2em;
     font-weight:700;
 
     line-height:1;
@@ -533,6 +540,8 @@ main{
 #alertPrayerName{
     color:var(--accent);
 
+    white-space:nowrap;
+
     font-size:min(12vw,14vh);
 
     font-weight:700;
@@ -571,7 +580,7 @@ main{
     50% { color:#15803d; }
 }
 
-/* EZAN-TON */
+/* BEREICHE DER EINSTELLUNGEN */
 
 .settingsSection{
     background:var(--card2);
@@ -640,7 +649,7 @@ main{
     font:inherit;
     font-size:1.1rem;
     font-weight:700;
-    text-align:left;
+    text-align:start;
 
     cursor:pointer;
 }
@@ -650,7 +659,7 @@ main{
 }
 
 .summaryInfo{
-    margin-left:auto;
+    margin-inline-start:auto;
 
     font-size:0.85rem;
     font-weight:400;
@@ -675,78 +684,6 @@ main{
     margin-bottom:8px;
 }
 
-.audioRow{
-    display:grid;
-
-    grid-template-columns:
-        auto
-        1fr
-        auto
-        auto
-        auto;
-
-    gap:8px;
-
-    align-items:center;
-
-    padding:6px 0;
-
-    border-top:1px solid rgba(255,255,255,0.08);
-}
-
-.audioCheck{
-    display:flex;
-
-    align-items:center;
-
-    gap:8px;
-
-    min-width:6.5rem;
-
-    font-weight:600;
-
-    cursor:pointer;
-}
-
-.audioCheck input{
-    width:22px;
-    height:22px;
-
-    accent-color:var(--accent);
-}
-
-.audioFileName{
-    font-size:0.85rem;
-
-    color:#d4d4d4;
-
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-}
-
-.audioRow button{
-    min-width:40px;
-    min-height:40px;
-
-    border:none;
-
-    border-radius:10px;
-
-    background:var(--card);
-
-    color:var(--text);
-
-    font-size:1.1rem;
-
-    cursor:pointer;
-}
-
-.audioRow button:hover{
-    background:var(--accent);
-    color:black;
-}
-
 .volumeRow{
     display:flex;
 
@@ -763,26 +700,178 @@ main{
     accent-color:var(--accent);
 }
 
-/* SMARTSWITCH */
+/* EZAN UND SMARTSWITCH: Aktionen je Gebetszeit */
 
-.switchRow{
-    display:grid;
+.actionGroup{
+    border-top:1px solid rgba(255,255,255,0.12);
+}
 
-    grid-template-columns:
-        auto
-        1fr
-        auto;
+.settingsSection .actionGroup summary{
+    font-size:1rem;
+    font-weight:600;
+}
 
-    gap:8px;
+.actionGroup[open] > summary::after{
+    transform:rotate(180deg);
+}
+
+.actionTime{
+    font-weight:400;
+
+    color:var(--muted);
+}
+
+.actionRow{
+    display:flex;
+
+    flex-wrap:wrap;
 
     align-items:center;
 
-    padding:6px 0;
+    gap:8px;
 
-    border-top:1px solid rgba(255,255,255,0.08);
+    margin-bottom:8px;
+
+    padding:8px;
+
+    border-radius:10px;
+
+    background:rgba(0,0,0,0.18);
+}
+
+.actionMain{
+    flex:1 1 260px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+
+    min-width:0;
+}
+
+.actionTiming{
+    flex:0 1 auto;
+
+    min-width:0;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:8px;
+
+    margin-inline-start:auto;
+}
+
+.actionCheck{
+    flex:none;
+
+    width:24px;
+    height:24px;
+
+    accent-color:var(--accent);
+
+    cursor:pointer;
+}
+
+.actionIcon{
+    flex:none;
+}
+
+.actionFile{
+    flex:1;
+
+    min-width:0;
+
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.actionOffset{
+    flex:0 1 auto;
+
+    width:7.5rem;
+
+    min-width:0;
+
+    text-align:center;
+
+    font-size:0.95rem;
+    line-height:1.25;
+}
+
+.actionOffset small{
+    display:block;
+
+    color:var(--muted);
+}
+
+/* ausgeschaltet: Angaben bleiben sichtbar, treten aber zurück */
+.actionRow.inactive .actionFile,
+.actionRow.inactive .actionOffset{
+    color:#a9bac6;
+}
+
+.actionRow.inactive .actionIcon{
+    filter:grayscale(1);
+}
+
+.actionRow button,
+.actionAdd button{
+    min-width:42px;
+    min-height:42px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--card);
+
+    color:var(--text);
+
+    font-size:1.1rem;
+
+    cursor:pointer;
+
+    user-select:none;
+    -webkit-user-select:none;
+
+    touch-action:manipulation;
+}
+
+.actionAdd{
+    display:flex;
+
+    gap:8px;
+
+    padding-bottom:12px;
+}
+
+.actionAdd button{
+    flex:1;
+
+    font-size:0.95rem;
+}
+
+@media(hover:hover){
+    .actionRow button:hover,
+    .actionAdd button:hover{
+        background:var(--accent);
+        color:black;
+    }
+
+    .actionRow .actionRemove:hover{
+        background:var(--danger);
+        color:white;
+    }
 }
 
 .switchUrl{
+    flex:1;
+
     width:100%;
 
     min-width:0;
@@ -798,28 +887,6 @@ main{
 
 .switchUrl.invalid{
     border-color:var(--danger);
-}
-
-.switchRow button{
-    min-width:40px;
-    min-height:40px;
-
-    border:none;
-
-    border-radius:10px;
-
-    background:var(--card);
-
-    color:var(--text);
-
-    font-size:1.1rem;
-
-    cursor:pointer;
-}
-
-.switchRow button:hover{
-    background:var(--accent);
-    color:black;
 }
 
 .switchWarning{
@@ -906,7 +973,7 @@ main{
     position:absolute;
 
     top:10px;
-    right:14px;
+    inset-inline-end:14px;
 
     background:none;
 
@@ -960,7 +1027,7 @@ main{
 
     font:inherit;
 
-    text-align:left;
+    text-align:start;
 
     width:100%;
 
@@ -988,6 +1055,70 @@ main{
     text-align:center;
 }
 
+/* SPRACHEN */
+
+.languageRow{
+    display:flex;
+
+    align-items:center;
+
+    gap:10px;
+
+    min-height:48px;
+
+    font-size:1.1rem;
+    font-weight:700;
+}
+
+#languageSelect{
+    margin-inline-start:auto;
+
+    min-width:0;
+    max-width:65%;
+    min-height:40px;
+
+    padding:6px 10px;
+
+    border:2px solid rgba(255,255,255,.15);
+    border-radius:10px;
+
+    background:var(--card);
+
+    color:var(--text);
+    color-scheme:dark;
+
+    font:inherit;
+    font-size:16px; /* verhindert Auto-Zoom auf iOS */
+    font-weight:400;
+
+    text-overflow:ellipsis;
+
+    cursor:pointer;
+}
+
+#languageNote{
+    padding-bottom:10px;
+
+    margin-bottom:0;
+}
+
+/* SCHREIBRICHTUNG VON RECHTS NACH LINKS (z. B. Arabisch) */
+
+#clock,
+#countdown,
+.prayerTime,
+.switchUrl{
+    direction:ltr;
+}
+
+[dir="rtl"] #clock{
+    text-align:right;
+}
+
+[dir="rtl"] #progressBar{
+    background:linear-gradient(270deg,#19c878,#3df5a2);
+}
+
 /* HOCHFORMAT (Smartphone, Tablet, hochkant montierter Monitor) */
 
 @media(orientation:portrait){
@@ -1008,7 +1139,7 @@ main{
     header{
         gap:calc(1.2*var(--u));
 
-        padding-left:0;
+        padding-inline-start:0;
     }
 
     .brand{
@@ -1038,7 +1169,7 @@ main{
     #now{
         align-items:center;
 
-        padding-left:0;
+        padding-inline-start:0;
     }
 
     #prayerTimes{
@@ -1095,7 +1226,7 @@ main{
         height:44px;
 
         top:6px;
-        right:6px;
+        inset-inline-end:6px;
 
         padding:0;
     }

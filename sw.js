@@ -7,17 +7,19 @@
  *   funktionieren danach auch ohne Internet.
  * - HTML-Seiten kommen zuerst aus dem Netz. Nur ohne (oder bei sehr
  *   langsamem) Internet wird die gespeicherte Version gezeigt.
- * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=15).
+ * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=21).
  *   Eine neue Seite lädt dadurch nie das alte CSS oder JavaScript.
+ * - Sprachdateien (Ordner sprachen) kommen wie HTML zuerst aus dem Netz,
+ *   damit geänderte Übersetzungen sofort gelten.
  * - Übrige Dateien: sofort aus dem Speicher, im Hintergrund erneuern.
  * - Die Gebetszeiten (andere Domain) bleiben unberührt. Die App speichert
  *   sie selbst im localStorage.
  *
- * Nach Änderungen an den Dateien die Versionsnummer an DREI Stellen erhöhen:
- * hier VERSION und in index.html beide ?v=...
+ * Nach Änderungen an den Dateien die Versionsnummer überall erhöhen:
+ * hier VERSION und jedes ?v=... in index.html und wetter-widget.html
  */
 
-const VERSION = "15";
+const VERSION = "21";
 const CACHE_NAME = "salahscreen-v" + VERSION;
 const PAGE_TIMEOUT = 5000;      // ms, danach gespeicherte Seite zeigen
 
@@ -28,6 +30,7 @@ const CORE = [
     "index.html",
     "indexweather.html",
     "wetter-widget.html",
+    "sprache.js?v=" + VERSION,
     "salahscreen.js?v=" + VERSION,
     "salahscreen.css?v=" + VERSION,
     "diyanet_stadtliste.json"
@@ -37,6 +40,11 @@ const OPTIONAL = [
     "manifest.json",
     "stadt_koordinaten.json",
     "ezan.mp3",
+    "sprachen/lang.json",
+    "sprachen/tr.json",
+    "sprachen/de.json",
+    "sprachen/en.json",
+    "sprachen/ar.json",
     "icon-192.png",
     "icon-512.png"
 ];
@@ -108,8 +116,8 @@ async function handleRange(request) {
     return fetch(request);
 }
 
-/* HTML-Seiten: zuerst aus dem Netz, sonst aus dem Speicher */
-async function pageFirstFromNetwork(event) {
+/* HTML-Seiten und Sprachdateien: zuerst aus dem Netz, sonst aus dem Speicher */
+async function networkFirst(event, fallback) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
 
@@ -133,8 +141,8 @@ async function pageFirstFromNetwork(event) {
 
         return response && response.status < 500 ? response : cached;
     } catch {
-        // offline: gespeicherte Seite, sonst die Startseite
-        return cached || await cache.match("index.html") || Response.error();
+        // offline: gespeicherte Datei, bei Seiten sonst die Startseite
+        return cached || (fallback && await cache.match(fallback)) || Response.error();
     }
 }
 
@@ -142,7 +150,7 @@ async function staleWhileRevalidate(event) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
 
-    // mit Versionsnummer vergleichen: ?v=15 und ?v=16 sind verschiedene Dateien
+    // mit Versionsnummer vergleichen: ?v=21 und ?v=22 sind verschiedene Dateien
     const cached = await cache.match(request);
 
     const network = fetch(request)
@@ -179,7 +187,12 @@ self.addEventListener("fetch", event => {
     }
 
     if (request.mode === "navigate") {
-        event.respondWith(pageFirstFromNetwork(event));
+        event.respondWith(networkFirst(event, "index.html"));
+        return;
+    }
+
+    if (url.pathname.includes("/sprachen/")) {
+        event.respondWith(networkFirst(event));
         return;
     }
 

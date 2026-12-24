@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,7 +32,8 @@
     <noscript>Bitte JavaScript aktivieren, um das Wetter zu sehen.</noscript>
   </div>
 
-  <!--  2️⃣  Widget-Skript  -->
+  <!--  2️⃣  Sprachen (gemeinsam mit der Gebetszeiten-App), Widget-Skript  -->
+  <script src="sprache.js?v=21"></script>
   <script>
   (async () => {
 
@@ -60,6 +61,7 @@
 
     const box = document.querySelector(BAR_SEL);
     let shown = '';     // zuletzt angefragte Stadt
+    let current = null; // Stadt und Wetterdaten der Anzeige
 
     /* Stadt der Gebetszeiten-App (salahscreen.js speichert sie im localStorage) */
     function storedCity() {
@@ -74,20 +76,21 @@
       const key = JSON.stringify(place && [place.city, place.lat, place.lon]);
       if (key === shown) return;
       shown = key;
+      current = { place };
 
       if (!place) {
-        box.textContent = 'Bitte zuerst eine Stadt wählen.';
+        box.textContent = t('Please choose a city first.');
         return;
       }
 
       const { lat, lon, city } = place;
 
       if (typeof lat !== 'number' || typeof lon !== 'number') {
-        box.textContent = `Für ${city} ist kein Wetter verfügbar.`;
+        box.textContent = t('No weather available for {city}.', { city });
         return;
       }
 
-      box.textContent = `Wetter für ${city} wird geladen …`;
+      box.textContent = t('Loading weather for {city} …', { city });
 
       try {
         /* Daten abrufen */
@@ -99,6 +102,17 @@
         // inzwischen wurde eine andere Stadt gewählt
         if (key !== shown) return;
 
+        current = { place, json };
+        render(city, json);
+      } catch (err) {
+        if (key !== shown) return;
+        shown = '';       // nächste Meldung darf es erneut versuchen
+        box.textContent = t('The weather could not be loaded.') + ' 😕';
+        console.error(err);
+      }
+    }
+
+    function render(city, json) {
         const now = json.current_weather;
         const d   = json.daily;
 
@@ -128,7 +142,7 @@
               display:flex;align-items:center;
               gap:.8rem;
               white-space:nowrap;
-              margin-right:.8rem;
+              margin-inline-end:.8rem;
             }
             ${BAR_SEL} .tempNow{font-size:3.4em;font-weight:700;}
             ${BAR_SEL} .iconNow{font-size:2.3em;line-height:1;}
@@ -145,7 +159,7 @@
               position:relative;
             }
             ${BAR_SEL} .day:not(:last-child)::after{
-              content:'';position:absolute;top:0;right:0;width:1px;height:100%;
+              content:'';position:absolute;top:0;inset-inline-end:0;width:1px;height:100%;
               background:#ffffff22;       /* zarte Trennerlinie          */
             }
             ${BAR_SEL} .dow {font-weight:500;margin-bottom:.3rem;letter-spacing:.05em;}
@@ -154,7 +168,7 @@
             ${BAR_SEL} .lo{font-size:.78em;opacity:.8;}
             /* Info-Link */
             ${BAR_SEL} .src{
-              position:absolute;top:.45rem;right:.6rem;
+              position:absolute;top:.45rem;inset-inline-end:.6rem;
               font-size:.7em;opacity:.5;
               text-decoration:none;color:var(--fg);
             }
@@ -170,10 +184,9 @@
           <!-- rechter Block -->
           <div class="forecast">
             ${
-              d.time.slice(0,7).map((date,i)=>`
+              d.time.slice(0,7).map((_,i)=>`
                 <div class="day">
-                  <div class="dow">${new Date(date)
-                     .toLocaleDateString('de-DE',{weekday:'short'})}</div>
+                  <div class="dow"></div>
                   <div class="icon">${CODE[d.weathercode[i]] ?? ''}</div>
                   <div class="hi">${d.temperature_2m_max[i].toFixed(0)}°C</div>
                   <div class="lo">${d.temperature_2m_min[i].toFixed(0)}°C</div>
@@ -182,15 +195,13 @@
             }
           </div>
 
-          <a class="src" href="https://open-meteo.com" target="_blank" title="Daten: Open-Meteo">ⓘ</a>
+          <a class="src" href="https://open-meteo.com" target="_blank">ⓘ</a>
         `;
         box.querySelector('.city').textContent = city;
-      } catch (err) {
-        if (key !== shown) return;
-        shown = '';       // nächste Meldung darf es erneut versuchen
-        box.textContent='Wetter konnte nicht geladen werden 😕';
-        console.error(err);
-      }
+        box.querySelector('.src').title = t('Data: Open-Meteo');
+        box.querySelectorAll('.dow').forEach((dow, i) => {
+          dow.textContent = t(SHORT_WEEKDAYS[new Date(d.time[i]).getUTCDay()]);
+        });
     }
 
     /* Neue Stadt aus der Gebetszeiten-App (über indexweather.html) */
@@ -199,7 +210,17 @@
       showWeather(e.data);
     });
 
-    showWeather(storedCity());
+    /* andere Sprache: vorhandene Daten neu beschriften */
+    await initLanguage(() => {
+      if (current && current.json) {
+        render(current.place.city, current.json);
+      } else if (current) {
+        shown = '';
+        showWeather(current.place);
+      }
+    });
+
+    if (!current) showWeather(storedCity());
   })();
   </script>
 

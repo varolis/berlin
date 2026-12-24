@@ -5,12 +5,12 @@
 /* ------------------------------------------------------------------ */
 
 const PRAYER_NAMES = [
-    { key: "Imsak", name: "Sabah", icon: "rise" },
-    { key: "Gunes", name: "Güneş", icon: "sun" },
-    { key: "Ogle", name: "Öğle", icon: "sun" },
-    { key: "Ikindi", name: "İkindi", icon: "rise" },
-    { key: "Aksam", name: "Akşam", icon: "rise" },
-    { key: "Yatsi", name: "Yatsı", icon: "moon" }
+    { key: "Imsak", name: "Fajr", icon: "rise" },
+    { key: "Gunes", name: "Sunrise", icon: "sun" },
+    { key: "Ogle", name: "Dhuhr", icon: "sun" },
+    { key: "Ikindi", name: "Asr", icon: "rise" },
+    { key: "Aksam", name: "Maghrib", icon: "rise" },
+    { key: "Yatsi", name: "Isha", icon: "moon" }
 ];
 
 /* Symbole der Kacheln (SVG-Pfade) */
@@ -26,6 +26,53 @@ const REFRESH_CHECK_INTERVAL = 6 * 60 * 60 * 1000; // alle 6 Std. prüfen
 const ALERT_DURATION = 60 * 1000;               // Alarm 60 Sekunden sichtbar
 const ALERT_WINDOW = 60 * 1000;                 // Toleranz für den Alarm
 
+/* Ländernamen der Stadtliste → Ländercode, damit der Browser sie übersetzen kann */
+const COUNTRY_CODES = {
+    "ABD": "US", "AFGANISTAN": "AF", "ALMANYA": "DE", "ANDORRA": "AD", "ANGOLA": "AO",
+    "ANGUILLA": "AI", "ANTIGUA VE BARBUDA": "AG", "ARJANTIN": "AR", "ARNAVUTLUK": "AL",
+    "ARUBA": "AW", "AVUSTRALYA": "AU", "AVUSTURYA": "AT", "AZERBAYCAN": "AZ",
+    "BAHAMALAR": "BS", "BAHREYN": "BH", "BANGLADES": "BD", "BARBADOS": "BB", "BELARUS": "BY",
+    "BELCIKA": "BE", "BELIZE": "BZ", "BENIN": "BJ", "BERMUDA": "BM",
+    "BIRLESIK ARAP EMIRLIGI": "AE", "BOLIVYA": "BO", "BOSNA HERSEK": "BA", "BOTSVANA": "BW",
+    "BREZILYA": "BR", "BRUNEI": "BN", "BULGARISTAN": "BG", "BURKINA FASO": "BF",
+    "MYANMAR": "MM", "BURUNDI": "BI", "BUTAN": "BT", "CAD": "TD", "CEK CUMHURIYETI": "CZ",
+    "CEZAYIR": "DZ", "CIBUTI": "DJ", "CIN": "CN", "DANIMARKA": "DK",
+    "DEMOKRATIK KONGO CUMHURIYETI": "CD", "DOGU TIMOR": "TL", "DOMINIK": "DM",
+    "DOMINIK CUMHURIYETI": "DO", "EKVATOR": "EC", "EKVATOR GINESI": "GQ", "EL SALVADOR": "SV",
+    "ENDONEZYA": "ID", "ERITRE": "ER", "ERMENISTAN": "AM", "ESTONYA": "EE", "ETYOPYA": "ET",
+    "FAS": "MA", "FIJI": "FJ", "FILDISI SAHILI": "CI", "FILIPINLER": "PH", "FILISTIN": "PS",
+    "FINLANDIYA": "FI", "FRANSA": "FR", "GABON": "GA", "GAMBIYA": "GM", "GANA": "GH",
+    "GINE": "GN", "GRANADA": "GD", "GRONLAND": "GL", "GUADELOPE": "GP", "GUAM ADASI": "GU",
+    "GUATEMALA": "GT", "GUNEY AFRIKA": "ZA", "GUNEY KORE": "KR", "GURCISTAN": "GE",
+    "GUYANA": "GY", "HAITI": "HT", "HINDISTAN": "IN", "HIRVATISTAN": "HR", "HOLLANDA": "NL",
+    "HONDURAS": "HN", "HONG KONG": "HK", "INGILTERE": "GB", "IRAK": "IQ", "IRAN": "IR",
+    "IRLANDA": "IE", "ISPANYA": "ES", "ISRAIL": "IL", "ISVEC": "SE", "ISVICRE": "CH",
+    "ITALYA": "IT", "IZLANDA": "IS", "JAMAIKA": "JM", "JAPONYA": "JP", "KAMBOCYA": "KH",
+    "KAMERUN": "CM", "KANADA": "CA", "KARADAG": "ME", "KATAR": "QA", "KAZAKISTAN": "KZ",
+    "KENYA": "KE", "KIRGIZISTAN": "KG", "KOLOMBIYA": "CO", "KOMORLAR": "KM", "KOSOVA": "XK",
+    "KOSTARIKA": "CR", "KUBA": "CU", "KUVEYT": "KW", "KUZEY KORE": "KP", "LAOS": "LA",
+    "LESOTO": "LS", "LETONYA": "LV", "LIBERYA": "LR", "LIBYA": "LY", "LIECHTENSTEIN": "LI",
+    "LITVANYA": "LT", "LUBNAN": "LB", "LUKSEMBURG": "LU", "MACARISTAN": "HU",
+    "MADAGASKAR": "MG", "MAKAO": "MO", "MAKEDONYA": "MK", "MALAVI": "MW", "MALDIVLER": "MV",
+    "MALEZYA": "MY", "MALI": "ML", "MALTA": "MT", "MARTINIK": "MQ", "MAURITIUS ADASI": "MU",
+    "MAYOTTE": "YT", "MEKSIKA": "MX", "MIKRONEZYA": "FM", "MISIR": "EG", "MOGOLISTAN": "MN",
+    "MOLDAVYA": "MD", "MONAKO": "MC", "U.K.": "GB", "MORITANYA": "MR", "MOZAMBIK": "MZ",
+    "NAMBIYA": "NA", "NEPAL": "NP", "NIJER": "NE", "NIJERYA": "NG", "NIKARAGUA": "NI",
+    "NIUE": "NU", "NORVEC": "NO", "ORTA AFRIKA CUMHURIYETI": "CF", "OZBEKISTAN": "UZ",
+    "PAKISTAN": "PK", "PALAU": "PW", "PANAMA": "PA", "PAPUA YENI GINE": "PG", "PARAGUAY": "PY",
+    "PERU": "PE", "PITCAIRN ADASI": "PN", "POLONYA": "PL", "PORTEKIZ": "PT",
+    "PORTO RIKO": "PR", "REUNION": "RE", "ROMANYA": "RO", "RUANDA": "RW", "RUSYA": "RU",
+    "S. ARABISTAN": "SA", "SAMOA": "WS", "SENEGAL": "SN", "SEYSEL ADALARI": "SC", "SILI": "CL",
+    "SINGAPUR": "SG", "SIRBISTAN": "RS", "SLOVAKYA": "SK", "SLOVENYA": "SI", "SOMALI": "SO",
+    "SRI LANKA": "LK", "SUDAN": "SD", "SURINAM": "SR", "SURIYE": "SY", "SVALBARD": "SJ",
+    "SVAZILAND": "SZ", "TACIKISTAN": "TJ", "TANZANYA": "TZ", "TAYLAND": "TH", "TAYVAN": "TW",
+    "TOGO": "TG", "TONGA": "TO", "TRINIDAT VE TOBAGO": "TT", "TUNUS": "TN",
+    "TURKMENISTAN": "TM", "TÜRKİYE": "TR", "UGANDA": "UG", "UKRAYNA": "UA", "UMMAN": "OM",
+    "URDUN": "JO", "URUGUAY": "UY", "VANUATU": "VU", "VATIKAN": "VA", "VENEZUELA": "VE",
+    "VIETNAM": "VN", "YEMEN": "YE", "YENI KALEDONYA": "NC", "YENI ZELLANDA": "NZ",
+    "YESIL BURUN": "CV", "YUNANISTAN": "GR", "ZAMBIYA": "ZM", "ZIMBABVE": "ZW"
+};
+
 /* ------------------------------------------------------------------ */
 /* Zustand                                                             */
 /* ------------------------------------------------------------------ */
@@ -35,6 +82,7 @@ let prayerData = [];
 let todayData = null;
 let tomorrowData = null;
 let alertTimeout = null;
+let currentStatus = null;
 
 /* ------------------------------------------------------------------ */
 /* DOM-Elemente (einmal holen)                                         */
@@ -82,6 +130,12 @@ function getTomorrowString() {
     return formatDate(date);
 }
 
+function getYesterdayString() {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return formatDate(date);
+}
+
 function prayerDate(timeString, offsetDays = 0) {
     const [h, m] = timeString.split(":").map(Number);
     const now = new Date();
@@ -116,17 +170,40 @@ function formatPlace(text, country) {
     );
 }
 
-/* Güneş (Sonnenaufgang) ist kein Gebet, daher ohne "Namazı" */
-function prayerTitle(prayer) {
-    return prayer.key === "Gunes" ? prayer.name : prayer.name + " Namazı";
+/* Ländername in der gewählten Sprache, sonst wie in der Stadtliste (türkisch) */
+function countryName(country) {
+    const code = COUNTRY_CODES[country];
+    const locale = language ? language.code : "en";
+
+    if (code && locale !== "tr") {
+        try {
+            if (Intl.DisplayNames.supportedLocalesOf(locale).length) {
+                return new Intl.DisplayNames(locale, { type: "region" }).of(code);
+            }
+        } catch { /* Browser kennt die Sprache nicht */ }
+    }
+
+    return formatPlace(country, country);
 }
 
-function showStatus(message) {
-    statusElement.textContent = message;
+function prayerName(prayer) {
+    return t(prayer.name);
+}
+
+/* Güneş (Sonnenaufgang) ist kein Gebet, daher ohne "prayer" */
+function prayerTitle(prayer) {
+    return t(prayer.key === "Gunes" ? prayer.name : prayer.name + " prayer");
+}
+
+/* text: englischer Text (Schlüssel der Sprachdatei), icon: Symbol davor */
+function showStatus(text, vars = {}, icon = "") {
+    currentStatus = { text, vars, icon };
+    statusElement.textContent = icon + t(text, vars);
     statusElement.classList.remove("hidden");
 }
 
 function hideStatus() {
+    currentStatus = null;
     statusElement.classList.add("hidden");
 }
 
@@ -262,6 +339,16 @@ async function loadPrayerData(cityId) {
 
     try {
         prayerData = await fetchPrayerData(cityId);
+
+        // Gestern behalten: Aktionen nach Yatsı können nach Mitternacht fällig sein
+        const yesterday = cached && cached.data.find(
+            item => item.MiladiTarihKisa === getYesterdayString()
+        );
+
+        if (yesterday && !prayerData.some(item => item.MiladiTarihKisa === yesterday.MiladiTarihKisa)) {
+            prayerData.unshift(yesterday);
+        }
+
         writeCache(cityId, prayerData);
     } catch (error) {
         if (cached && hasToday) {
@@ -285,6 +372,34 @@ function findDays() {
 /* ------------------------------------------------------------------ */
 /* Anzeige                                                             */
 /* ------------------------------------------------------------------ */
+
+/* Zu lange Übersetzungen verkleinern: alle Elemente gleich stark, bis jedes passt */
+function fitText(elements, share) {
+    elements.forEach(element => element.style.removeProperty("font-size"));
+
+    const ratio = Math.min(1, ...elements.map(element => {
+        const parent = element.parentElement;
+        const style = getComputedStyle(parent);
+        const space = parent.clientWidth -
+            parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+
+        return element.offsetWidth ? space * share / element.offsetWidth : 1;
+    }));
+
+    if (ratio === 1) return;
+
+    elements.forEach(element => {
+        element.style.fontSize = parseFloat(getComputedStyle(element).fontSize) * ratio + "px";
+    });
+}
+
+function fitTexts() {
+    fitText([...prayerTimesElement.querySelectorAll(".prayerName")], 0.92);
+    fitText([nextPrayerNameElement], 1);
+    fitText([countdownElement.parentElement], 1);
+    fitText([...document.querySelectorAll(".dateRow")], 1);
+    fitText([alertNameElement], 0.95);
+}
 
 function renderPrayerCards() {
     prayerTimesElement.replaceChildren();
@@ -313,17 +428,41 @@ function renderPrayerCards() {
         card.append(icon, name, time);
         prayerTimesElement.appendChild(card);
     });
+
+    fitTexts();
 }
 
 function updateDates() {
-    // "23 Aralık 2026 Çarşamba" → "23 Aralık 2026, Çarşamba"
-    gregorianDateElement.textContent = todayData
-        ? todayData.MiladiTarihUzun.replace(/(\d{4}) (?=\p{L})/u, "$1, ")
-        : "--";
-    hijriDateElement.textContent = todayData ? todayData.HicriTarihUzun + " هـ" : "--";
+    if (!todayData) {
+        gregorianDateElement.textContent = "--";
+        hijriDateElement.textContent = "--";
+        return;
+    }
+
+    const [day, month, year] = todayData.MiladiTarihKisa.split(".").map(Number);
+
+    gregorianDateElement.textContent = t("{weekday}, {day} {month} {year}", {
+        weekday: t(WEEKDAYS[new Date(year, month - 1, day).getDay()]),
+        day,
+        month: t(MONTHS[month - 1]),
+        year
+    });
+
+    // "14.7.1448"; auf Türkisch gilt die Schreibweise der Diyanet
+    const hijri = (todayData.HicriTarihKisa || "").split(".").map(Number);
+    const hijriMonth = HIJRI_MONTHS[hijri[1] - 1];
+
+    hijriDateElement.textContent = (
+        hijriMonth && !(language && language.code === "tr")
+            ? t("{day} {month} {year}", { day: hijri[0], month: t(hijriMonth), year: hijri[2] })
+            : todayData.HicriTarihUzun
+    ) + " هـ";
+
+    fitTexts();
 }
 
 function resetCountdown() {
+    nextLabelElement.textContent = t("Next Prayer");
     nextPrayerNameElement.textContent = "-";
     countdownElement.textContent = "00:00:00";
     progressElement.style.width = "0";
@@ -342,6 +481,7 @@ function showPrayerAlert(prayerName, prayerTime) {
     alertTimeElement.textContent = prayerTime;
 
     alertElement.classList.remove("hidden");
+    fitTexts();
 
     clearTimeout(alertTimeout);
     alertTimeout = setTimeout(hidePrayerAlert, ALERT_DURATION);
@@ -362,7 +502,7 @@ function updateNextPrayer() {
 
     const prayers = PRAYER_NAMES.map(prayer => ({
         key: prayer.key,
-        name: prayer.name,
+        name: prayerName(prayer),
         title: prayerTitle(prayer),
         time: todayData[prayer.key],
         date: prayerDate(todayData[prayer.key])
@@ -382,16 +522,11 @@ function updateNextPrayer() {
         ) {
             setLastTriggered(triggerId);
             showPrayerAlert(prayer.name, prayer.time);
-
-            // Ton nur starten, wenn der Beginn nicht schon zu lange zurückliegt
-            if (elapsed < ADHAN_MAX_DELAY) {
-                playAdhanIfEnabled(prayer.key);
-            }
-
-            // Smartswitch-Adresse im Hintergrund aufrufen
-            triggerSwitchIfEnabled(prayer.key, prayer.name);
         }
     });
+
+    /* Töne und Smartswitch-Aufrufe vor, zu oder nach den Zeiten */
+    runDueActions(now);
 
     /* Nächstes Gebet; nach Yatsı → İmsak von morgen */
     let next = prayers.find(prayer => prayer.date > now);
@@ -414,8 +549,13 @@ function updateNextPrayer() {
     const minutes = pad(Math.floor((diff % 3600000) / 60000));
     const seconds = pad(Math.floor((diff % 60000) / 1000));
 
-    nextLabelElement.textContent = next.key === "Gunes" ? "Bir Sonraki Vakit" : "Bir Sonraki Namaz";
-    nextPrayerNameElement.textContent = next.title;
+    nextLabelElement.textContent = t(next.key === "Gunes" ? "Next Time" : "Next Prayer");
+
+    if (nextPrayerNameElement.textContent !== next.title) {
+        nextPrayerNameElement.textContent = next.title;
+        fitTexts();
+    }
+
     countdownElement.textContent = `${hours}:${minutes}:${seconds}`;
 
     /* Balken: verstrichener Anteil seit der vorigen Zeit.
@@ -442,7 +582,7 @@ function refreshDay() {
     updateNextPrayer();
 
     if (!todayData && prayerData.length > 0) {
-        showStatus("Bugün için namaz vakti bulunamadı.");
+        showStatus("No prayer times found for today.");
     }
 }
 
@@ -452,18 +592,11 @@ function refreshDay() {
 
 /* Kurzinfo in der zugeklappten Kopfzeile jedes Bereichs */
 function updateSectionSummaries() {
-    const audioCount = AUDIO_PRAYERS.filter(prayer => audioSettings.enabled[prayer.key]).length;
-
-    const switchCount = PRAYER_NAMES.filter(prayer =>
-        switchSettings.enabled[prayer.key] &&
-        parseSwitchUrl(switchSettings.urls[prayer.key] || "")
-    ).length;
-
+    const count = PRAYER_NAMES.reduce((sum, prayer) => sum + activeActions(prayer.key).length, 0);
     const city = findCity(getStoredCityId());
 
-    $("audioInfo").textContent = audioCount ? audioCount + " vakit açık" : "kapalı";
-    $("switchInfo").textContent = switchCount ? switchCount + " vakit aktif" : "kapalı";
-    $("cityInfo").textContent = city ? city.city : "seçilmedi";
+    $("actionInfo").textContent = count ? t("{count} active", { count }) : t("off");
+    $("cityInfo").textContent = city ? city.city : t("not selected");
 }
 
 function getSettingsSections() {
@@ -485,6 +618,8 @@ function setupAccordion() {
 function openModal() {
     modalElement.classList.remove("hidden");
     updateSectionSummaries();
+    renderActions();
+    updateLanguages();
 
     // beim Öffnen zunächst alle Bereiche zuklappen
     getSettingsSections().forEach(section => {
@@ -516,7 +651,7 @@ function renderSearchResults(text) {
     if (matches.length === 0) {
         const empty = document.createElement("div");
         empty.className = "noResults";
-        empty.textContent = "Sonuç yok";
+        empty.textContent = t("No results");
         resultsElement.appendChild(empty);
         return;
     }
@@ -525,7 +660,9 @@ function renderSearchResults(text) {
         const item = document.createElement("button");
         item.type = "button";
         item.className = "cityItem";
-        item.textContent = city.city + " / " + city.state + " / " + city.country;
+        item.textContent = city.city + " / " + city.state + " / " + (
+            language && language.code === "tr" ? city.country : countryName(city.country)
+        );
 
         item.addEventListener("click", async () => {
             saveCityId(city.id);
@@ -549,6 +686,7 @@ function setupModal() {
     $("settingsButton").addEventListener("click", openModal);
 
     setupAccordion();
+    setupLanguages();
 
     const closeButton = $("closeModal");
     if (closeButton) {
@@ -566,6 +704,91 @@ function setupModal() {
 
     // Alarm per Klick schließen
     alertElement.addEventListener("click", hidePrayerAlert);
+}
+
+/* ------------------------------------------------------------------ */
+/* Sprachauswahl (Laden und Suchen der Sprachen: sprache.js)           */
+/* ------------------------------------------------------------------ */
+
+/* nach einem Sprachwechsel alles neu beschriften, was nicht im HTML steht */
+function refreshTexts() {
+    renderPrayerCards();
+    updateDates();
+    updateNextPrayer();
+    updateSectionSummaries();
+    renderActions();
+    updateFullscreenButton();
+    renderSearchResults(searchElement.value);
+    renderLanguages(readFoundLanguages());
+
+    if (cityList.length > 0) updateCityName();
+    if (currentStatus) showStatus(currentStatus.text, currentStatus.vars, currentStatus.icon);
+}
+
+/* Auswahlliste füllen; note: Hinweis darunter (englischer Text) */
+function renderLanguages(languages, note = "") {
+    const select = $("languageSelect");
+    const active = language ? language.code : "en";
+    const items = languages.some(item => item.code === active)
+        ? languages
+        : [{ code: active, native: language ? language.name : "English", english: "" }, ...languages];
+
+    select.replaceChildren(...items.map(item => {
+        const option = document.createElement("option");
+        option.value = item.code;
+        option.disabled = !!item.broken;
+        option.textContent = item.native + (
+            item.broken
+                ? " – " + t("{file} contains an error", { file: item.code + ".json" })
+                : item.english && item.english !== item.native ? " (" + item.english + ")" : ""
+        );
+        return option;
+    }));
+
+    select.value = active;
+
+    $("languageNote").textContent = note ? t(note) : "";
+    $("languageNote").classList.toggle("hidden", !note);
+}
+
+let searchingLanguages = false;
+
+/* beim Öffnen der Einstellungen: bekannte Sprachen sofort zeigen, dann den Ordner prüfen */
+async function updateLanguages() {
+    const known = readFoundLanguages();
+    renderLanguages(known, known.length ? "" : "Searching for languages …");
+
+    if (searchingLanguages) return;
+    searchingLanguages = true;
+
+    try {
+        const { languages, complete } = await findLanguages();
+        const note = complete ? "" : "The server did not respond. Some languages may be missing.";
+
+        // eine gerade aufgeklappte Liste nur anfassen, wenn sich etwas geändert hat
+        if (note || !known.length || JSON.stringify(languages) !== JSON.stringify(known)) {
+            renderLanguages(languages, note);
+        }
+    } catch (error) {
+        console.warn("Sprachliste nicht geladen:", error);
+        renderLanguages(readFoundLanguages(), "The language list could not be loaded.");
+    }
+
+    searchingLanguages = false;
+}
+
+function setupLanguages() {
+    renderLanguages(readFoundLanguages());
+
+    $("languageSelect").addEventListener("change", async event => {
+        try {
+            await setLanguage(event.target.value);
+        } catch (error) {
+            console.warn(error);
+            renderLanguages(readFoundLanguages());
+            showTemporaryStatus("The language file could not be loaded.");
+        }
+    });
 }
 
 /* ------------------------------------------------------------------ */
@@ -756,6 +979,14 @@ async function updateWeatherCity(city) {
 /* Ablauf                                                              */
 /* ------------------------------------------------------------------ */
 
+function updateCityName() {
+    const city = findCity(getStoredCityId());
+
+    cityNameElement.textContent = city
+        ? formatPlace(city.city, city.country) + ", " + countryName(city.country)
+        : t("No city selected");
+}
+
 async function initializeApp() {
     const cityId = getStoredCityId();
 
@@ -768,8 +999,8 @@ async function initializeApp() {
     resetCountdown();
 
     if (!cityId) {
-        cityNameElement.textContent = "Şehir seçilmedi";
-        showStatus("Lütfen bir şehir seçin.");
+        updateCityName();
+        showStatus("Please choose a city.");
         openModal();
         return;
     }
@@ -779,22 +1010,21 @@ async function initializeApp() {
     if (!city) {
         // gespeicherte Stadt existiert nicht mehr in der Liste
         clearCityId();
-        cityNameElement.textContent = "Şehir seçilmedi";
-        showStatus("Kayıtlı şehir bulunamadı. Lütfen yeniden seçin.");
+        updateCityName();
+        showStatus("The saved city was not found. Please choose again.");
         openModal();
         return;
     }
 
-    cityNameElement.textContent =
-        formatPlace(city.city, city.country) + ", " + formatPlace(city.country, city.country);
+    updateCityName();
     updateSectionSummaries();
-    showStatus("Namaz vakitleri yükleniyor …");
+    showStatus("Loading prayer times …");
 
     try {
         await loadPrayerData(cityId);
     } catch (error) {
         console.error(error);
-        showStatus("Namaz vakitleri yüklenemedi. Lütfen internet bağlantısını kontrol edin.");
+        showStatus("The prayer times could not be loaded. Please check the internet connection.");
         updateWeatherCity(city);
         return;
     }
@@ -850,48 +1080,203 @@ function scheduleBackgroundRefresh() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ezan-Ton                                                            */
+/* Aktionen je Gebetszeit (Töne und Smartswitch-Aufrufe)               */
 /* ------------------------------------------------------------------ */
 
-const AUDIO_PRAYERS = PRAYER_NAMES.filter(prayer => prayer.key !== "Gunes");
+/*
+ * Jede Gebetszeit hat eine Liste von Aktionen:
+ *   { id, type: "sound" | "switch", on, offset, file, url }
+ * offset: Minuten zur Gebetszeit (negativ = vorher, 0 = zur Zeit)
+ * file:   Name der eigenen Audiodatei, leer = ezan.mp3. Die Datei selbst
+ *         liegt in IndexedDB unter "audio_" + id.
+ */
+const ACTIONS_KEY = "prayerActions";
+const FIRED_KEY = "firedActions";
+const MAX_OFFSET = 120;                      // Minuten vor bzw. nach der Zeit
 const DEFAULT_AUDIO = "ezan.mp3";
-const ADHAN_MAX_DELAY = 20 * 1000;           // später als 20 s nach Beginn: kein Ton mehr
+const SOUND_MAX_DELAY = 20 * 1000;           // mehr als 20 s zu spät: kein Ton mehr
 const MAX_AUDIO_SIZE = 25 * 1024 * 1024;     // 25 MB pro eigener Datei
+
+let actionSettings = loadActionSettings();
+const actionEdits = new Map();               // id → Zeitpunkt der letzten Änderung
+let firedActions = loadFiredActions();
+
+function cleanAction(action) {
+    const offset = Math.round(Number(action.offset)) || 0;
+
+    return {
+        id: String(action.id),
+        type: action.type === "switch" ? "switch" : "sound",
+        on: !!action.on,
+        offset: Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, offset)),
+        file: typeof action.file === "string" ? action.file : "",
+        url: typeof action.url === "string" ? action.url : ""
+    };
+}
+
+function readStoredObject(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key));
+        return isTextObject(value) ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+function loadActionSettings() {
+    const stored = readStoredObject(ACTIONS_KEY);
+    const items = {};
+
+    if (stored && isTextObject(stored.items)) {
+        PRAYER_NAMES.forEach(({ key }) => {
+            const list = Array.isArray(stored.items[key]) ? stored.items[key] : [];
+            items[key] = list.filter(isTextObject).map(cleanAction);
+        });
+
+        return { volume: typeof stored.volume === "number" ? stored.volume : 1, items };
+    }
+
+    return migrateOldSettings();
+}
+
+/*
+ * Erster Start mit dieser Fassung: Einstellungen der früheren Bereiche
+ * "Ezan-Ton" und "Smartswitch" übernehmen. Die Kennung des Tons ist der Name
+ * der Gebetszeit, damit die gespeicherte Audiodatei ("audio_Imsak") weiter passt.
+ */
+function migrateOldSettings() {
+    const audio = readStoredObject("audioSettings") || {};
+    const switches = readStoredObject("switchSettings") || {};
+    const items = {};
+
+    PRAYER_NAMES.forEach(({ key }) => {
+        items[key] = [];
+
+        if (key !== "Gunes") {
+            items[key].push(cleanAction({
+                id: key,
+                type: "sound",
+                on: audio.enabled && audio.enabled[key],
+                file: audio.names && audio.names[key]
+            }));
+        }
+
+        if (switches.urls && switches.urls[key]) {
+            items[key].push(cleanAction({
+                id: key + "_switch",
+                type: "switch",
+                on: switches.enabled && switches.enabled[key],
+                url: switches.urls[key]
+            }));
+        }
+    });
+
+    return { volume: typeof audio.volume === "number" ? audio.volume : 1, items };
+}
+
+function saveActionSettings() {
+    try {
+        localStorage.setItem(ACTIONS_KEY, JSON.stringify(actionSettings));
+    } catch (error) {
+        console.warn("Vakit ayarları kaydedilemedi:", error);
+    }
+}
+
+function createAction(type) {
+    return cleanAction({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        type,
+        on: true
+    });
+}
+
+/* Schalter ohne gültige Adresse zählen nicht als aktiv */
+function isActionActive(action) {
+    return action.on && (action.type === "sound" || !!parseSwitchUrl(action.url));
+}
+
+function activeActions(key, type) {
+    return actionSettings.items[key].filter(action =>
+        isActionActive(action) && (!type || action.type === type)
+    );
+}
+
+/* --- Auslösen ------------------------------------------------------- */
+
+function loadFiredActions() {
+    try {
+        const list = JSON.parse(sessionStorage.getItem(FIRED_KEY));
+        return Array.isArray(list) ? list : [];
+    } catch {
+        return [];
+    }
+}
+
+function markFired(id) {
+    firedActions = [...firedActions, id].slice(-300);
+
+    try {
+        sessionStorage.setItem(FIRED_KEY, JSON.stringify(firedActions));
+    } catch { /* ignorieren */ }
+}
+
+/*
+ * Prüft jede Sekunde, ob eine Aktion fällig ist. Auch gestern und morgen
+ * zählen: "Yatsı + 60 Minuten" kann erst nach Mitternacht fällig sein.
+ */
+function runDueActions(now) {
+    const due = [];
+
+    [-1, 0, 1].forEach(day => {
+        const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
+        const dateString = formatDate(date);
+
+        // fehlt der Nachbartag, sind die heutigen Zeiten nah genug
+        const data = prayerData.find(item => item.MiladiTarihKisa === dateString) || todayData;
+
+        PRAYER_NAMES.forEach(prayer => {
+            const begin = prayerDate(data[prayer.key], day).getTime();
+
+            activeActions(prayer.key).forEach(action => {
+                const fireAt = begin + action.offset * 60000;
+                const elapsed = now - fireAt;
+
+                if (elapsed < 0 || elapsed >= ALERT_WINDOW) return;
+
+                // beim Verstellen darf eine schon vergangene Uhrzeit nichts auslösen
+                if (fireAt < (actionEdits.get(action.id) || 0)) return;
+
+                const id = [dateString, action.id, action.offset].join("_");
+                if (firedActions.includes(id)) return;
+
+                markFired(id);
+                due.push({ action, prayer, elapsed });
+            });
+        });
+    });
+
+    due.forEach(({ action, prayer, elapsed }) => {
+        if (action.type === "switch") {
+            triggerSwitch(action.url, prayer);
+        } else if (elapsed < SOUND_MAX_DELAY) {
+            queueSound(action);
+        }
+    });
+}
+
+/* --- Töne ----------------------------------------------------------- */
+
 const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-const AUDIO_HINT = "🔔 Ezan sesi açık. Çalabilmesi için lütfen ekrana bir kez dokunun.";
+const AUDIO_HINT = "The adhan sound is on. Please tap the screen once so that it can play.";
 
 const adhanAudio = new Audio();
 adhanAudio.preload = "auto";
 
-let audioSettings = loadAudioSettings();
 let currentBlobUrl = null;
 let audioUnlocked = false;
-
-function loadAudioSettings() {
-    try {
-        const raw = localStorage.getItem("audioSettings");
-
-        if (raw) {
-            const parsed = JSON.parse(raw);
-
-            return {
-                volume: typeof parsed.volume === "number" ? parsed.volume : 1,
-                enabled: parsed.enabled || {},
-                names: parsed.names || {}
-            };
-        }
-    } catch { /* Standardwerte */ }
-
-    return { volume: 1, enabled: {}, names: {} };
-}
-
-function saveAudioSettings() {
-    try {
-        localStorage.setItem("audioSettings", JSON.stringify(audioSettings));
-    } catch (error) {
-        console.warn("Ses ayarları kaydedilemedi:", error);
-    }
-}
+let soundQueue = [];            // warten, bis der laufende Ton zu Ende ist
+let soundStarting = false;
+let soundRequest = 0;           // nur der letzte Start gilt
 
 /* Eigene Audiodateien liegen in IndexedDB (zu groß für localStorage) */
 function openAudioDb() {
@@ -914,23 +1299,25 @@ async function audioDbRun(mode, action) {
         tx.oncomplete = () => resolve(request.result);
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error);
-    });
+    }).finally(() => db.close());
 }
 
 const audioDbGet = key => audioDbRun("readonly", store => store.get(key));
 const audioDbSet = (key, value) => audioDbRun("readwrite", store => store.put(value, key));
 const audioDbDelete = key => audioDbRun("readwrite", store => store.delete(key));
 
-function showTemporaryStatus(message) {
-    showStatus(message);
+function showTemporaryStatus(text, vars, icon) {
+    showStatus(text, vars, icon);
+
+    const shown = currentStatus;
 
     setTimeout(() => {
-        if (statusElement.textContent === message) hideStatus();
+        if (currentStatus && currentStatus.text === shown.text) hideStatus();
     }, 8000);
 }
 
 function anyAudioEnabled() {
-    return AUDIO_PRAYERS.some(prayer => audioSettings.enabled[prayer.key]);
+    return PRAYER_NAMES.some(prayer => activeActions(prayer.key, "sound").length > 0);
 }
 
 /* Hinweis, solange der Browser den Ton noch nicht freigegeben hat */
@@ -938,15 +1325,15 @@ function updateAudioHint() {
     const needsHint = anyAudioEnabled() && !audioUnlocked;
 
     if (needsHint && statusElement.classList.contains("hidden")) {
-        showStatus(AUDIO_HINT);
-    } else if (!needsHint && statusElement.textContent === AUDIO_HINT) {
+        showStatus(AUDIO_HINT, {}, "🔔 ");
+    } else if (!needsHint && currentStatus && currentStatus.text === AUDIO_HINT) {
         hideStatus();
     }
 }
 
 /* Browser erlauben Ton erst nach einer Berührung: beim ersten Tippen freischalten */
 function unlockAudio() {
-    if (audioUnlocked || !adhanAudio.paused) return;
+    if (audioUnlocked || soundStarting || !adhanAudio.paused) return;
 
     adhanAudio.src = SILENT_WAV;
     adhanAudio.muted = true;
@@ -973,12 +1360,20 @@ function releaseBlobUrl() {
     }
 }
 
+function isSoundPlaying() {
+    return soundStarting || (!adhanAudio.paused && adhanAudio.src !== SILENT_WAV);
+}
+
 function syncStopButton() {
     const playing = !adhanAudio.paused && adhanAudio.src !== SILENT_WAV;
     $("stopAudioButton").classList.toggle("hidden", !playing);
 }
 
-function stopAdhan() {
+/* Hält den laufenden Ton an und verwirft auch die wartenden */
+function stopSound() {
+    soundQueue = [];
+    soundRequest++;
+    soundStarting = false;
     adhanAudio.pause();
 
     try {
@@ -988,160 +1383,98 @@ function stopAdhan() {
     syncStopButton();
 }
 
-async function playAdhan(key) {
-    stopAdhan();
+function queueSound(action) {
+    soundQueue.push(action);
+
+    if (!isSoundPlaying()) playNextSound();
+}
+
+function playNextSound() {
+    const action = soundQueue.shift();
+
+    if (action) playSound(action);
+}
+
+async function playSound(action) {
+    const request = ++soundRequest;
+    let source = DEFAULT_AUDIO;
+    let blob = null;
+
+    soundStarting = true;
+
+    if (action.file) {
+        try {
+            blob = await audioDbGet("audio_" + action.id);
+        } catch (error) {
+            console.warn("Kendi ses dosyası okunamadı:", error);
+        }
+
+        // inzwischen gestoppt oder ein anderer Ton gestartet
+        if (request !== soundRequest) return;
+    }
+
     releaseBlobUrl();
 
-    let source = DEFAULT_AUDIO;
-
-    try {
-        const blob = await audioDbGet("audio_" + key);
-
-        if (blob) {
-            currentBlobUrl = URL.createObjectURL(blob);
-            source = currentBlobUrl;
-        }
-    } catch (error) {
-        console.warn("Kendi ses dosyası okunamadı:", error);
+    if (blob) {
+        currentBlobUrl = URL.createObjectURL(blob);
+        source = currentBlobUrl;
     }
 
     adhanAudio.src = source;
     adhanAudio.muted = false;
-    adhanAudio.volume = audioSettings.volume;
+    adhanAudio.volume = actionSettings.volume;
 
     try {
         await adhanAudio.play();
+        if (request === soundRequest) soundStarting = false;
         audioUnlocked = true;
         updateAudioHint();
     } catch (error) {
+        if (request !== soundRequest) return;
+
+        soundStarting = false;
         console.warn("Ses başlatılamadı:", error);
 
         if (error.name === "NotAllowedError") {
-            showTemporaryStatus("Tarayıcı sesi engelliyor. Lütfen ekrana bir kez dokunun.");
-        } else if (error.name === "NotSupportedError") {
-            showTemporaryStatus("Ses dosyası bulunamadı veya çalınamıyor. Ayarlardan bir dosya seçin.");
-        }
-    }
-}
-
-function playAdhanIfEnabled(key) {
-    if (key === "Gunes" || !audioSettings.enabled[key]) return;
-
-    playAdhan(key);
-}
-
-function setupAudio() {
-    const container = $("audioRows");
-    const fileInput = $("audioFile");
-    const volumeInput = $("audioVolume");
-    const rowUpdaters = {};
-    let pickKey = null;
-
-    const makeButton = (text, label) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = text;
-        button.setAttribute("aria-label", label);
-        button.title = label;
-        return button;
-    };
-
-    AUDIO_PRAYERS.forEach(prayer => {
-        const row = document.createElement("div");
-        row.className = "audioRow";
-
-        const label = document.createElement("label");
-        label.className = "audioCheck";
-
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = !!audioSettings.enabled[prayer.key];
-
-        checkbox.addEventListener("change", () => {
-            audioSettings.enabled[prayer.key] = checkbox.checked;
-            saveAudioSettings();
-            updateAudioHint();
-            updateSectionSummaries();
-        });
-
-        label.append(checkbox, document.createTextNode(prayer.name));
-
-        const fileName = document.createElement("span");
-        fileName.className = "audioFileName";
-
-        const pick = makeButton("📁", "Kendi ses dosyanı seç");
-        const reset = makeButton("✕", "Varsayılan dosyayı kullan");
-        const test = makeButton("▶", "Sesi dene");
-
-        rowUpdaters[prayer.key] = () => {
-            const name = audioSettings.names[prayer.key];
-
-            fileName.textContent = name || "Varsayılan";
-            reset.classList.toggle("hidden", !name);
-        };
-
-        rowUpdaters[prayer.key]();
-
-        pick.addEventListener("click", () => {
-            pickKey = prayer.key;
-            fileInput.value = "";
-            fileInput.click();
-        });
-
-        reset.addEventListener("click", async () => {
-            try {
-                await audioDbDelete("audio_" + prayer.key);
-            } catch (error) {
-                console.warn(error);
-            }
-
-            delete audioSettings.names[prayer.key];
-            saveAudioSettings();
-            rowUpdaters[prayer.key]();
-        });
-
-        test.addEventListener("click", () => playAdhan(prayer.key));
-
-        row.append(label, fileName, pick, reset, test);
-        container.appendChild(row);
-    });
-
-    fileInput.addEventListener("change", async () => {
-        const file = fileInput.files[0];
-
-        if (!file || !pickKey) return;
-
-        if (file.size > MAX_AUDIO_SIZE) {
-            showTemporaryStatus("Dosya çok büyük (en fazla 25 MB).");
+            soundQueue = [];
+            showTemporaryStatus("The browser is blocking the sound. Please tap the screen once.");
             return;
         }
 
-        try {
-            await audioDbSet("audio_" + pickKey, file);
-            audioSettings.names[pickKey] = file.name;
-            saveAudioSettings();
-            rowUpdaters[pickKey]();
-        } catch (error) {
-            console.error(error);
-            showTemporaryStatus("Dosya kaydedilemedi.");
+        if (error.name === "NotSupportedError") {
+            showTemporaryStatus("The audio file was not found or cannot be played. Choose a file in the settings.");
         }
-    });
 
-    volumeInput.value = audioSettings.volume;
+        playNextSound();
+    }
+}
+
+function setupAudio() {
+    const volumeInput = $("audioVolume");
+
+    volumeInput.value = actionSettings.volume;
 
     volumeInput.addEventListener("input", () => {
-        audioSettings.volume = parseFloat(volumeInput.value);
-        adhanAudio.volume = audioSettings.volume;
-        saveAudioSettings();
+        actionSettings.volume = parseFloat(volumeInput.value);
+        adhanAudio.volume = actionSettings.volume;
+        saveActionSettings();
     });
 
-    $("stopAudioButton").addEventListener("click", stopAdhan);
+    $("stopAudioButton").addEventListener("click", stopSound);
 
     ["play", "pause", "ended", "emptied"].forEach(name => {
         adhanAudio.addEventListener(name, syncStopButton);
     });
 
-    adhanAudio.addEventListener("ended", releaseBlobUrl);
+    // "error": Abbruch mitten im Abspielen, der nächste Ton soll trotzdem kommen
+    ["ended", "error"].forEach(name => {
+        adhanAudio.addEventListener(name, () => {
+            if (soundStarting || adhanAudio.src === SILENT_WAV) return;
+
+            releaseBlobUrl();
+            playNextSound();
+        });
+    });
 
     // erste Berührung schaltet den Ton im Browser frei
     document.addEventListener("pointerdown", unlockAudio);
@@ -1149,39 +1482,10 @@ function setupAudio() {
     updateAudioHint();
 }
 
-/* ------------------------------------------------------------------ */
-/* Smartswitch (Adresaufruf zur Gebetszeit)                            */
-/* ------------------------------------------------------------------ */
+/* --- Smartswitch (Adressaufruf) -------------------------------------- */
 
 const SWITCH_TIMEOUT = 10 * 1000;       // Abbruch nach 10 s
 const SWITCH_RETRY_DELAY = 3 * 1000;    // ein zweiter Versuch nach 3 s
-
-let switchSettings = loadSwitchSettings();
-
-function loadSwitchSettings() {
-    try {
-        const raw = localStorage.getItem("switchSettings");
-
-        if (raw) {
-            const parsed = JSON.parse(raw);
-
-            return {
-                enabled: parsed.enabled || {},
-                urls: parsed.urls || {}
-            };
-        }
-    } catch { /* Standardwerte */ }
-
-    return { enabled: {}, urls: {} };
-}
-
-function saveSwitchSettings() {
-    try {
-        localStorage.setItem("switchSettings", JSON.stringify(switchSettings));
-    } catch (error) {
-        console.warn("Smartswitch ayarları kaydedilemedi:", error);
-    }
-}
 
 function parseSwitchUrl(value) {
     try {
@@ -1201,13 +1505,9 @@ function isMixedContent(url, pageProtocol = location.protocol) {
 }
 
 function updateSwitchWarning() {
-    const risky = PRAYER_NAMES.some(prayer => {
-        if (!switchSettings.enabled[prayer.key]) return false;
-
-        const url = parseSwitchUrl(switchSettings.urls[prayer.key] || "");
-
-        return url && isMixedContent(url);
-    });
+    const risky = PRAYER_NAMES.some(prayer =>
+        activeActions(prayer.key, "switch").some(action => isMixedContent(parseSwitchUrl(action.url)))
+    );
 
     $("switchWarning").classList.toggle("hidden", !risky);
 }
@@ -1248,118 +1548,364 @@ async function sendSwitchWithRetry(address) {
     return sendSwitchRequest(address);
 }
 
-async function triggerSwitchIfEnabled(key, name) {
-    if (!switchSettings.enabled[key]) return;
-
-    const address = switchSettings.urls[key];
-
-    if (!address || !parseSwitchUrl(address)) return;
-
-    const ok = await sendSwitchWithRetry(address);
+async function triggerSwitch(address, prayer) {
+    const ok = await sendSwitchWithRetry(address.trim());
 
     showTemporaryStatus(
-        ok
-            ? "⚡ " + name + ": Smartswitch isteği gönderildi."
-            : "⚠ " + name + ": Smartswitch isteği gönderilemedi."
+        ok ? "{prayer}: Smart switch request sent." : "{prayer}: Smart switch request failed.",
+        { prayer: prayerName(prayer) },
+        ok ? "⚡ " : "⚠ "
     );
 }
 
-function setupSwitch() {
-    const container = $("switchRows");
+/* --- Einstellungen: Liste der Aktionen je Gebetszeit ------------------ */
+
+const actionGroups = {};        // Gebetszeit → { time, info, rows }
+let pickTarget = null;          // Ton, für den gerade eine Datei gewählt wird
+
+function makeElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    return element;
+}
+
+function makeActionButton(text, label, onClick) {
+    const button = makeElement("button", "", text);
+    button.type = "button";
+    button.dataset.tLabel = label;
+    if (onClick) button.addEventListener("click", onClick);
+    return button;
+}
+
+/* Klick = 1 Minute, gedrückt halten = schnell weiterzählen */
+function makeStepButton(text, label, step) {
+    const button = makeActionButton(text, label);
+    let timer = null;
+    let repeated = false;
+
+    const stop = () => {
+        clearTimeout(timer);
+        timer = null;
+    };
+
+    const repeat = () => {
+        repeated = true;
+        step();
+        timer = setTimeout(repeat, 90);
+    };
+
+    button.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        stop();
+        repeated = false;
+        timer = setTimeout(repeat, 500);
+    });
+
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(name => {
+        button.addEventListener(name, stop);
+    });
+
+    button.addEventListener("contextmenu", event => event.preventDefault());
+
+    button.addEventListener("click", () => {
+        if (!repeated) step();
+        repeated = false;
+    });
+
+    return button;
+}
+
+function offsetText(offset) {
+    if (offset === 0) return t("At the time");
+
+    return t(offset < 0 ? "{count} min before" : "{count} min after", { count: Math.abs(offset) });
+}
+
+function offsetClock(key, offset) {
+    if (!todayData) return "";
+
+    const date = new Date(prayerDate(todayData[key]).getTime() + offset * 60000);
+
+    return pad(date.getHours()) + ":" + pad(date.getMinutes());
+}
+
+function updateActionInfo(key) {
+    const group = actionGroups[key];
+    const sounds = activeActions(key, "sound").length;
+    const switches = activeActions(key, "switch").length;
+
+    group.time.textContent = todayData ? todayData[key] : "";
+    group.info.textContent = [
+        sounds ? "🔊 " + sounds : "",
+        switches ? "⚡ " + switches : ""
+    ].filter(Boolean).join("   ") || t("off");
+}
+
+/* nach jeder Änderung: speichern und alle Anzeigen nachziehen */
+function actionChanged(key, action) {
+    actionEdits.set(action.id, Date.now());
+    saveActionSettings();
+    updateActionInfo(key);
+    updateSwitchWarning();
+    updateAudioHint();
+    updateSectionSummaries();
+}
+
+function soundFields(key, action) {
+    const name = makeElement("span", "actionFile", action.file || DEFAULT_AUDIO);
+    name.title = name.textContent;
+
+    const pick = makeActionButton("📁", "Choose your own audio file", () => {
+        pickTarget = { key, action };
+        $("audioFile").value = "";
+        $("audioFile").click();
+    });
+
+    const fields = [name, pick];
+
+    if (action.file) {
+        fields.push(makeActionButton("↺", "Use the default file", async () => {
+            action.file = "";
+            actionChanged(key, action);
+            renderActionGroup(key);
+
+            try {
+                await audioDbDelete("audio_" + action.id);
+            } catch (error) {
+                console.warn(error);
+            }
+        }));
+    }
+
+    fields.push(makeActionButton("▶", "Test the sound", () => {
+        stopSound();
+        playSound(action);
+    }));
+
+    return fields;
+}
+
+function switchFields(key, action, checkbox) {
+    const input = makeElement("input", "switchUrl");
+    input.type = "url";
+    input.placeholder = "https://...";
+    input.value = action.url;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.inputMode = "url";
+    input.dataset.tLabel = "Smart switch address";
+
+    const check = () => {
+        const valid = !!parseSwitchUrl(input.value);
+
+        input.classList.toggle("invalid", !valid && !!input.value.trim());
+        return valid;
+    };
+
+    const showInvalid = () => {
+        input.classList.add("invalid");
+        showTemporaryStatus("Enter a valid address (it must start with http:// or https://).");
+    };
+
+    // schon beim Tippen speichern, damit beim Schließen nichts verloren geht
+    input.addEventListener("input", () => {
+        input.classList.remove("invalid");
+        action.url = input.value.trim();
+        actionChanged(key, action);
+    });
+
+    input.addEventListener("change", () => {
+        if (!check() && input.value.trim()) showInvalid();
+    });
+
+    checkbox.addEventListener("change", () => {
+        if (checkbox.checked && !input.value.trim()) input.focus();
+    });
+
+    check();
+
+    const test = makeActionButton("▶", "Test the address", async () => {
+        if (!check()) {
+            showInvalid();
+            return;
+        }
+
+        const ok = await sendSwitchRequest(input.value.trim());
+        const prayer = PRAYER_NAMES.find(item => item.key === key);
+
+        showTemporaryStatus(
+            ok ? "{prayer}: Test request sent." : "{prayer}: Smart switch request failed.",
+            { prayer: prayerName(prayer) },
+            ok ? "⚡ " : "⚠ "
+        );
+    });
+
+    return [input, test];
+}
+
+function makeActionRow(key, action) {
+    const row = makeElement("div", "actionRow");
+    row.dataset.id = action.id;
+
+    const checkbox = makeElement("input", "actionCheck");
+    checkbox.type = "checkbox";
+    checkbox.checked = action.on;
+    checkbox.dataset.tLabel = "Active";
+
+    const syncState = () => row.classList.toggle("inactive", !action.on);
+    syncState();
+
+    checkbox.addEventListener("change", () => {
+        action.on = checkbox.checked;
+        syncState();
+        actionChanged(key, action);
+    });
+
+    const icon = makeElement("span", "actionIcon", action.type === "sound" ? "🔊" : "⚡");
+    icon.setAttribute("aria-hidden", "true");
+
+    const main = makeElement("div", "actionMain");
+    const fields = action.type === "sound" ? soundFields : switchFields;
+    main.append(checkbox, icon, ...fields(key, action, checkbox));
+
+    const label = makeElement("span");
+    const clock = makeElement("small");
+    const value = makeElement("div", "actionOffset");
+    value.setAttribute("aria-live", "polite");
+    value.append(label, clock);
+
+    const showOffset = () => {
+        label.textContent = offsetText(action.offset);
+        clock.textContent = offsetClock(key, action.offset);
+    };
+    showOffset();
+
+    const step = minutes => () => {
+        const next = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, action.offset + minutes));
+        if (next === action.offset) return;
+
+        action.offset = next;
+        showOffset();
+        actionChanged(key, action);
+    };
+
+    const remove = makeActionButton("✕", "Remove", async () => {
+        actionSettings.items[key] = actionSettings.items[key].filter(item => item !== action);
+        actionChanged(key, action);
+        renderActionGroup(key);
+
+        if (action.file) {
+            try {
+                await audioDbDelete("audio_" + action.id);
+            } catch (error) {
+                console.warn(error);
+            }
+        }
+    });
+    remove.classList.add("actionRemove");
+
+    const timing = makeElement("div", "actionTiming");
+    timing.append(
+        makeStepButton("−", "One minute earlier", step(-1)),
+        value,
+        makeStepButton("+", "One minute later", step(1)),
+        remove
+    );
+
+    row.append(main, timing);
+    return row;
+}
+
+/* Sortiert nur beim Aufbau, damit beim Verstellen keine Zeile wegspringt */
+function renderActionGroup(key) {
+    const list = actionSettings.items[key];
+    const { rows } = actionGroups[key];
+
+    list.sort((a, b) => a.offset - b.offset);
+    rows.replaceChildren(...list.map(action => makeActionRow(key, action)));
+    applyTexts(rows);
+    updateActionInfo(key);
+}
+
+function renderActions() {
+    Object.keys(actionGroups).forEach(renderActionGroup);
+}
+
+function setupActions() {
+    const container = $("actionGroups");
 
     PRAYER_NAMES.forEach(prayer => {
         const key = prayer.key;
 
-        const row = document.createElement("div");
-        row.className = "switchRow";
+        const name = makeElement("span");
+        name.dataset.t = prayer.name;
 
-        const label = document.createElement("label");
-        label.className = "audioCheck";
+        const time = makeElement("span", "actionTime");
+        const info = makeElement("span", "summaryInfo");
+        const summary = makeElement("summary");
+        summary.append(name, time, info);
 
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = !!switchSettings.enabled[key];
+        const rows = makeElement("div");
+        const buttons = makeElement("div", "actionAdd");
 
-        label.append(checkbox, document.createTextNode(prayer.name));
+        [["sound", "Add sound"], ["switch", "Add switch"]].forEach(([type, text]) => {
+            const button = makeElement("button");
+            const label = makeElement("span");
+            button.type = "button";
+            label.dataset.t = text;
+            button.append("+ ", label);
 
-        const input = document.createElement("input");
-        input.type = "url";
-        input.className = "switchUrl";
-        input.placeholder = "https://...";
-        input.value = switchSettings.urls[key] || "";
-        input.autocomplete = "off";
-        input.spellcheck = false;
-        input.inputMode = "url";
-        input.setAttribute("aria-label", prayer.name + " Smartswitch adresi");
+            button.addEventListener("click", () => {
+                const action = createAction(type);
+                actionSettings.items[key].push(action);
+                actionChanged(key, action);
+                renderActionGroup(key);
 
-        const test = document.createElement("button");
-        test.type = "button";
-        test.textContent = "▶";
-        test.title = "Adresi dene";
-        test.setAttribute("aria-label", "Adresi dene");
-
-        const invalidMessage = () => {
-            input.classList.add("invalid");
-            showTemporaryStatus("Geçerli bir adres girin (http:// veya https:// ile başlamalı).");
-        };
-
-        const commit = () => {
-            const value = input.value.trim();
-
-            if (!value) {
-                delete switchSettings.urls[key];
-                input.classList.remove("invalid");
-            } else if (!parseSwitchUrl(value)) {
-                invalidMessage();
-                return;
-            } else {
-                input.classList.remove("invalid");
-                switchSettings.urls[key] = value;
-
-                // erste gültige Adresse schaltet die Zeile automatisch ein
-                if (switchSettings.enabled[key] === undefined) {
-                    switchSettings.enabled[key] = true;
-                    checkbox.checked = true;
+                if (type === "switch") {
+                    rows.querySelector(`[data-id="${action.id}"] .switchUrl`).focus();
                 }
-            }
+            });
 
-            saveSwitchSettings();
-            updateSwitchWarning();
-            updateSectionSummaries();
-        };
-
-        input.addEventListener("change", commit);
-
-        checkbox.addEventListener("change", () => {
-            switchSettings.enabled[key] = checkbox.checked;
-            saveSwitchSettings();
-            updateSwitchWarning();
-            updateSectionSummaries();
-
-            if (checkbox.checked && !input.value.trim()) input.focus();
+            buttons.append(button);
         });
 
-        test.addEventListener("click", async () => {
-            const value = input.value.trim();
+        const group = makeElement("details", "actionGroup");
+        group.name = "actionGroup";     // nur eine Gebetszeit ist aufgeklappt
+        group.append(summary, rows, buttons);
+        container.append(group);
 
-            if (!parseSwitchUrl(value)) {
-                invalidMessage();
-                return;
-            }
-
-            const ok = await sendSwitchRequest(value);
-
-            showTemporaryStatus(
-                ok
-                    ? "⚡ " + prayer.name + ": Deneme isteği gönderildi."
-                    : "⚠ " + prayer.name + ": İstek gönderilemedi."
-            );
-        });
-
-        row.append(label, input, test);
-        container.appendChild(row);
+        actionGroups[key] = { time, info, rows };
     });
 
+    $("audioFile").addEventListener("change", async () => {
+        const file = $("audioFile").files[0];
+        const target = pickTarget;
+
+        if (!file || !target) return;
+
+        if (file.size > MAX_AUDIO_SIZE) {
+            showTemporaryStatus("The file is too large (25 MB at most).");
+            return;
+        }
+
+        try {
+            await audioDbSet("audio_" + target.action.id, file);
+        } catch (error) {
+            console.error(error);
+            showTemporaryStatus("The file could not be saved.");
+            return;
+        }
+
+        target.action.file = file.name;
+        target.action.on = true;
+        actionChanged(target.key, target.action);
+        renderActionGroup(target.key);
+    });
+
+    // übernommene Einstellungen gleich im neuen Aufbau festhalten
+    saveActionSettings();
+    renderActions();
     updateSwitchWarning();
     updateSectionSummaries();
 }
@@ -1445,12 +1991,18 @@ async function toggleFullscreen() {
     }
 }
 
+// eingebettet: Zustand, den die Elternseite meldet
+let parentFullscreen = false;
+
 function updateFullscreenButton() {
-    $("fullscreenInfo").textContent = getFullscreenElement() ? "açık" : "kapalı";
+    $("fullscreenInfo").textContent = t(parentFullscreen || getFullscreenElement() ? "on" : "off");
 }
 
 function setupFullscreen() {
     const button = $("fullscreenButton");
+
+    // nach dem Umschalten soll die Anzeige frei sein
+    button.addEventListener("click", closeModal);
 
     // Eingebettet (indexweather.html mit iFrames): die Elternseite löst das Vollbild
     // aus, damit auch die Wetter-Leiste sichtbar bleibt
@@ -1462,7 +2014,8 @@ function setupFullscreen() {
             if (!data || data.type !== "fullscreenState") return;
 
             button.classList.toggle("hidden", !data.supported);
-            $("fullscreenInfo").textContent = data.active ? "açık" : "kapalı";
+            parentFullscreen = !!data.active;
+            updateFullscreenButton();
         });
 
         button.addEventListener("click", () => {
@@ -1485,13 +2038,17 @@ function setupFullscreen() {
 }
 
 async function main() {
+    await initLanguage(refreshTexts);
+
     setupSearch();
     setupModal();
+    window.addEventListener("resize", fitTexts);
     setupFullscreen();
     setupVisibility();
     setupNetworkIcon();
     setupAudio();
-    setupSwitch();
+    setupActions();
+    applyTexts();       // auch die eben erzeugten Zeilen
     updateClock();
     requestWakeLock();
 
@@ -1500,8 +2057,7 @@ async function main() {
     } catch (error) {
         console.error(error);
         showStatus(
-            "Şehir listesi yüklenemedi. " +
-            "Yerel kullanımda sayfayı bir web sunucusu üzerinden açın."
+            "The city list could not be loaded. For local use, open the page through a web server."
         );
         return;
     }
